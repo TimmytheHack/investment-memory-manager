@@ -6,7 +6,7 @@ from memory_manager import (
     MEMORY_PROJECT_NEGATIVE_FEEDBACK,
     MemoryManager,
 )
-from memory_manager.models import MEMORY_STATUS_SUPERSEDED
+from memory_manager.models import MEMORY_STATUS_ACTIVE, MEMORY_STATUS_EXPIRED, MEMORY_STATUS_SUPERSEDED
 
 
 def make_message(profile_id, text, created_at="2026-05-09T10:00:00Z"):
@@ -130,6 +130,34 @@ def test_context_mode_changes_type_priority():
 
     assert recommendation[0]["id"] == preference["id"]
     assert evaluation[0]["id"] == negative["id"]
+
+
+def test_project_action_expires_after_ttl():
+    manager = MemoryManager()
+    action = manager.add_feedback(make_message("ai_security", "A项目可以推进", "2026-01-01T00:00:00Z"))[0]
+
+    expired_count = manager.expire_memories("2026-04-02T00:00:00Z")
+    all_memories = manager.storage.list_memories("ai_security", status=None)
+    expired = next(memory for memory in all_memories if memory.id == action["id"])
+
+    assert action["expires_at"] == "2026-04-01T00:00:00Z"
+    assert expired_count == 1
+    assert expired.status == MEMORY_STATUS_EXPIRED
+    assert manager.get_context("ai_security", "A项目推进") == []
+
+
+def test_long_term_preference_does_not_hard_expire():
+    manager = MemoryManager()
+    preference = manager.add_feedback(
+        make_message("ai_security", "以后少推太早期的海外项目", "2026-01-01T00:00:00Z")
+    )[0]
+
+    expired_count = manager.expire_memories("2027-01-01T00:00:00Z")
+    active = manager.storage.list_memories("ai_security")[0]
+
+    assert preference["expires_at"] is None
+    assert expired_count == 0
+    assert active.status == MEMORY_STATUS_ACTIVE
 
 
 def test_empty_query_returns_empty_context():

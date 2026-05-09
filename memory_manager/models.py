@@ -1,5 +1,5 @@
 from dataclasses import asdict, dataclass
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 
 MEMORY_PROJECT_ACTION = "project_action"
@@ -8,6 +8,7 @@ MEMORY_PROJECT_NEGATIVE_FEEDBACK = "project_negative_feedback"
 
 MEMORY_STATUS_ACTIVE = "active"
 MEMORY_STATUS_SUPERSEDED = "superseded"
+MEMORY_STATUS_EXPIRED = "expired"
 
 
 TYPE_WEIGHTS = {
@@ -32,6 +33,7 @@ class Memory:
     updated_at: str
     importance: float
     hit_count: int
+    expires_at: Optional[str] = None
     status: str = MEMORY_STATUS_ACTIVE
 
     def to_dict(self) -> Dict[str, Any]:

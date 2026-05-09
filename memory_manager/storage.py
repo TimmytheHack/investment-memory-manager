@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Union
 from uuid import uuid4
 
-from .models import MEMORY_STATUS_ACTIVE, Memory
+from .models import MEMORY_STATUS_ACTIVE, MEMORY_STATUS_EXPIRED, Memory
 
 
 class SQLiteStorage:
@@ -61,6 +61,7 @@ class SQLiteStorage:
                 updated_at TEXT NOT NULL,
                 importance REAL NOT NULL,
                 hit_count INTEGER NOT NULL,
+                expires_at TEXT,
                 status TEXT NOT NULL
             );
 
@@ -71,7 +72,13 @@ class SQLiteStorage:
             ON memories(profile_id, type, normalized_content);
             """
         )
+        self._ensure_column("memories", "expires_at", "TEXT")
         self.conn.commit()
+
+    def _ensure_column(self, table: str, column: str, definition: str) -> None:
+        rows = self.conn.execute(f"PRAGMA table_info({table})").fetchall()
+        if column not in {row["name"] for row in rows}:
+            self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
     def save_feedback(self, message: Dict[str, str]) -> str:
         feedback_id = f"fb_{uuid4().hex}"
@@ -100,8 +107,8 @@ class SQLiteStorage:
             INSERT INTO memories (
                 id, profile_id, session_id, type, content, source_message,
                 entities_json, keywords_json, normalized_content,
-                created_at, updated_at, importance, hit_count, status
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                created_at, updated_at, importance, hit_count, expires_at, status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 memory.id,
@@ -117,6 +124,7 @@ class SQLiteStorage:
                 memory.updated_at,
                 memory.importance,
                 memory.hit_count,
+                memory.expires_at,
                 memory.status,
             ),
         )
@@ -166,6 +174,21 @@ class SQLiteStorage:
         self._commit_if_needed()
         return self.get_memory(memory_id)
 
+    def expire_memories(self, now: str) -> int:
+        cursor = self.conn.execute(
+            """
+            UPDATE memories
+            SET status = ?,
+                updated_at = ?
+            WHERE status = ?
+              AND expires_at IS NOT NULL
+              AND expires_at <= ?
+            """,
+            (MEMORY_STATUS_EXPIRED, now, MEMORY_STATUS_ACTIVE, now),
+        )
+        self._commit_if_needed()
+        return int(cursor.rowcount)
+
     def get_memory(self, memory_id: str) -> Memory:
         row = self.conn.execute("SELECT * FROM memories WHERE id = ?", (memory_id,)).fetchone()
         if row is None:
@@ -211,6 +234,7 @@ class SQLiteStorage:
             updated_at=row["updated_at"],
             importance=float(row["importance"]),
             hit_count=int(row["hit_count"]),
+            expires_at=row["expires_at"],
             status=row["status"],
         )
 

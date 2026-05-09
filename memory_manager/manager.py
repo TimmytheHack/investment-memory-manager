@@ -68,6 +68,10 @@ class MemoryManager:
         candidates = self.storage.list_memories(profile_id)
         return rank_memories(candidates, query, limit, mode=mode)
 
+    def expire_memories(self, now: str) -> int:
+        self._validate_timestamp(now)
+        return self.storage.expire_memories(now)
+
     def _find_duplicate(self, memory_data: Dict[str, object]) -> Optional[Memory]:
         candidates = self.storage.list_memories(
             str(memory_data["profile_id"]),

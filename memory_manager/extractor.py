@@ -1,5 +1,6 @@
 import re
 import string
+from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Set
 
 from .models import (
@@ -183,6 +184,15 @@ def importance_for(memory_type: str) -> float:
     return 0.5
 
 
+def expires_at_for(memory_type: str, created_at: str) -> Optional[str]:
+    if memory_type != MEMORY_PROJECT_ACTION:
+        return None
+
+    normalized = created_at[:-1] + "+00:00" if created_at.endswith("Z") else created_at
+    expires_at = datetime.fromisoformat(normalized) + timedelta(days=90)
+    return expires_at.isoformat().replace("+00:00", "Z")
+
+
 def extract_memory(message: Dict[str, str]) -> Optional[Dict[str, object]]:
     memories = extract_memories(message)
     if not memories:
@@ -230,6 +240,7 @@ def build_memory(message: Dict[str, str], text: str) -> Optional[Dict[str, objec
         "updated_at": message["created_at"],
         "importance": importance_for(memory_type),
         "hit_count": 1,
+        "expires_at": expires_at_for(memory_type, message["created_at"]),
         "status": "active",
     }
 

@@ -186,6 +186,7 @@ python3 -m pytest
 - 方向相反的长期偏好会把旧 memory 标记为 `superseded`。
 - content 轻度归一化和投资语境关键词别名，例如 `出海 -> 海外`、`种子轮/pre-seed -> 早期`、`GTM 弱 -> 商业化太弱`。
 - `get_context()` 支持 `mode="recommendation"` 和 `mode="evaluation"`，用于调整 memory type 排序权重。
+- `project_action` 默认 90 天 hard TTL；调用 `expire_memories(now)` 后会把过期 memory 标记为 `expired`。
 - 非 mapping 输入、缺失字段、非字符串字段、非法时间和超长 message 会被拒绝。
 - `profile_id` 和 `session_id` 只允许字母、数字、下划线和短横线。
 - SQLite 文件关闭后重新打开仍能读取 memory。
