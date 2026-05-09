@@ -56,6 +56,7 @@
 ```
 
 `get_context()` 额外返回 `score` 字段，用于解释排序结果。
+如果 query 与 memory 没有关键词交集，该 memory 不会进入返回结果；返回项还会包含 `matched_keywords`，用于解释命中的关键词。
 
 ## Write Flow
 
@@ -91,6 +92,7 @@ raw feedback
 profile_id + query
 -> load active memories under the profile
 -> extract query keywords
+-> drop candidates without keyword overlap
 -> score candidates
 -> sort by score desc and updated_at desc
 -> return top-k memories
@@ -161,6 +163,8 @@ python3 -m pytest
 - 项目负反馈能被相关 query 取出。
 - 重复反馈不会无限生成重复 memory，而是更新 `hit_count`。
 - `get_context(limit=2)` 最多返回 2 条。
+- 空 query、无关 query 和 `limit <= 0` 返回空结果。
+- 未分类反馈会保存 raw feedback，但不会生成 memory。
 - 非 mapping 输入、缺失字段、非字符串字段、非法时间和超长 message 会被拒绝。
 - SQLite 文件关闭后重新打开仍能读取 memory。
 - memory 写入失败时，raw feedback 会随同事务回滚。

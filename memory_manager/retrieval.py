@@ -19,8 +19,7 @@ def recency_score(updated_at: str, now: datetime) -> float:
     return max(0.0, 0.5 - min(age_days / 365, 0.5))
 
 
-def score_memory(memory: Memory, query: str, now: datetime) -> float:
-    query_keywords = set(extract_keywords(query))
+def score_memory(memory: Memory, query_keywords: set[str], now: datetime) -> float:
     memory_keywords = set(memory.keywords)
 
     if query_keywords:
@@ -38,12 +37,21 @@ def score_memory(memory: Memory, query: str, now: datetime) -> float:
 
 
 def rank_memories(memories: List[Memory], query: str, limit: int) -> List[Dict[str, object]]:
+    query_keywords = set(extract_keywords(query))
+    if not query_keywords:
+        return []
+
     now = datetime.now(timezone.utc)
     scored = []
 
     for memory in memories:
+        matched_keywords = sorted(query_keywords & set(memory.keywords))
+        if not matched_keywords:
+            continue
+
         data = memory.to_dict()
-        data["score"] = score_memory(memory, query, now)
+        data["score"] = score_memory(memory, query_keywords, now)
+        data["matched_keywords"] = matched_keywords
         scored.append(data)
 
     scored.sort(key=lambda item: (item["score"], item["updated_at"]), reverse=True)

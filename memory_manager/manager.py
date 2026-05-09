@@ -42,6 +42,10 @@ class MemoryManager:
     def get_context(self, profile_id: str, query: str, limit: int = 5) -> List[Dict[str, object]]:
         if limit <= 0:
             return []
+        if not isinstance(profile_id, str) or not profile_id.strip():
+            return []
+        if not isinstance(query, str) or not query.strip():
+            return []
 
         candidates = self.storage.list_memories(profile_id)
         return rank_memories(candidates, query, limit)

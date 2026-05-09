@@ -47,12 +47,13 @@
 - 完成 P1 持久化测试：SQLite 文件关闭后重新打开仍能读取 memory。
 - 完成 P1 事务回滚测试：memory 写入失败时 raw feedback 不会残留。
 - 扩展测试到 12 个，使用 `.venv/bin/python -m pytest` 运行结果为 `12 passed in 0.04s`。
+- 完成 P2 检索相关性过滤：空 query、无关键词 query 或无关键词交集的 memory 不进入 context。
+- 完成 P2 未分类反馈测试：raw feedback 会保存，但不会生成 memory。
+- 完成 P2 边界测试：`limit <= 0` 返回空结果。
+- 扩展测试到 16 个，使用 `.venv/bin/python -m pytest` 运行结果为 `16 passed in 0.04s`。
 
 ## 待完成
 
-- P2：给 `get_context()` 增加 `min_score` 或无关键词匹配 fallback 策略，减少无关 memory 进入 prompt。
-- P2：补充未分类反馈测试，确认 raw feedback 保存但不生成 memory。
-- P2：补充空 query、limit <= 0 等边界测试。
 - P2：实现简单冲突处理，支持把旧偏好标记为 `superseded`。
 - P2：补充 conflict preference 测试。
 - P3：优化去重候选查询，先按 `profile_id + type` 在 SQL 层缩小候选。
@@ -274,14 +275,15 @@ score =
 
 - profile-scoped candidate selection。
 - active-only memory retrieval。
+- 无 query keyword 或无关键词交集时不返回 memory。
+- 返回 `matched_keywords` 解释命中原因。
 - score 可解释。
 - limit 控制 prompt 长度。
 
 仍需补强：
 
-- 无关键词匹配时，memory 仍可能因为 type、importance、recency 得到正分。
-- 缺少 `min_score`，可能把弱相关 memory 放进 context。
-- 空 query 的行为需要明确。
+- 还没有基于业务场景配置不同类型权重。
+- 还没有 `min_score` 参数；当前采用关键词交集作为硬过滤。
 - 排序没有业务场景开关，例如推荐项目时优先偏好，评估公司时优先负反馈。
 
 ### 记忆过期或降权
@@ -345,9 +347,6 @@ score =
 
 建议补充：
 
-- `test_empty_query_behavior`
-- `test_unknown_feedback_saved_without_memory`
-- `test_unrelated_query_returns_empty_or_below_threshold`
 - `test_conflict_preference_supersedes_old_memory`
 - `test_same_text_different_profiles_not_merged`
 

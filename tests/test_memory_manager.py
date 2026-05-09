@@ -77,6 +77,39 @@ def test_limit_context():
     assert len(context) == 2
 
 
+def test_empty_query_returns_empty_context():
+    manager = MemoryManager()
+    manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))
+
+    assert manager.get_context("ai_security", "") == []
+    assert manager.get_context("ai_security", "   ") == []
+
+
+def test_unrelated_query_returns_empty_context():
+    manager = MemoryManager()
+    manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))
+
+    assert manager.get_context("ai_security", "机器人商业化") == []
+
+
+def test_limit_zero_returns_empty_context():
+    manager = MemoryManager()
+    manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))
+
+    assert manager.get_context("ai_security", "海外项目", limit=0) == []
+    assert manager.get_context("ai_security", "海外项目", limit=-1) == []
+
+
+def test_unknown_feedback_saved_without_memory():
+    manager = MemoryManager()
+
+    changed = manager.add_feedback(make_message("ai_security", "收到，晚点再看"))
+
+    assert changed == []
+    assert manager.storage.count_feedback() == 1
+    assert manager.get_context("ai_security", "海外项目") == []
+
+
 def test_missing_required_fields():
     manager = MemoryManager()
 
