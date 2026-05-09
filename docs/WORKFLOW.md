@@ -54,11 +54,13 @@
 - 完成 P2 简单冲突处理：方向相反且关键词/实体有交集的长期偏好会将旧 memory 标记为 `superseded`。
 - 补充 conflict preference 测试。
 - 扩展测试到 17 个，使用 `.venv/bin/python -m pytest` 运行结果为 `17 passed in 0.05s`。
+- 完成 P3 去重候选查询优化：`list_memories()` 支持按 `memory_type` 过滤，去重和冲突检测先在 SQL 层缩小候选。
+- 完成 P3 context manager 支持：可以使用 `with MemoryManager(...) as manager:`。
+- 补充同文本不同 profile 不合并测试。
+- 扩展测试到 19 个，使用 `.venv/bin/python -m pytest` 运行结果为 `19 passed in 0.06s`。
 
 ## 待完成
 
-- P3：优化去重候选查询，先按 `profile_id + type` 在 SQL 层缩小候选。
-- P3：支持 context manager，例如 `with MemoryManager(...) as manager:`。
 - P3：补充一个持久化 SQLite 的示例脚本。
 
 ## 推荐 memory 类型
@@ -347,8 +349,7 @@ score =
 - `test_limit_context`
 
 建议补充：
-
-- `test_same_text_different_profiles_not_merged`
+- 可选：端到端示例脚本测试。
 
 ## 工作原则
 

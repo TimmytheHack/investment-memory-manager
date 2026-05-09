@@ -21,6 +21,12 @@ class MemoryManager:
     def close(self) -> None:
         self.storage.close()
 
+    def __enter__(self) -> "MemoryManager":
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        self.close()
+
     def add_feedback(self, message: Dict[str, str]) -> List[Dict[str, object]]:
         self._validate_message(message)
 
@@ -52,7 +58,10 @@ class MemoryManager:
         return rank_memories(candidates, query, limit)
 
     def _find_duplicate(self, memory_data: Dict[str, object]) -> Optional[Memory]:
-        candidates = self.storage.list_memories(str(memory_data["profile_id"]))
+        candidates = self.storage.list_memories(
+            str(memory_data["profile_id"]),
+            memory_type=str(memory_data["type"]),
+        )
         incoming_keywords = list(memory_data["keywords"])
 
         for candidate in candidates:
@@ -76,10 +85,10 @@ class MemoryManager:
         if not incoming_terms:
             return
 
-        for candidate in self.storage.list_memories(str(memory_data["profile_id"])):
-            if candidate.type != MEMORY_LONG_TERM_PREFERENCE:
-                continue
-
+        for candidate in self.storage.list_memories(
+            str(memory_data["profile_id"]),
+            memory_type=MEMORY_LONG_TERM_PREFERENCE,
+        ):
             existing_direction = preference_direction(candidate.content)
             if existing_direction is None or existing_direction == incoming_direction:
                 continue

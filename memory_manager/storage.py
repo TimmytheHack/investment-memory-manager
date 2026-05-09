@@ -176,17 +176,20 @@ class SQLiteStorage:
         self,
         profile_id: str,
         status: Optional[str] = MEMORY_STATUS_ACTIVE,
+        memory_type: Optional[str] = None,
     ) -> List[Memory]:
-        if status is None:
-            rows = self.conn.execute(
-                "SELECT * FROM memories WHERE profile_id = ?",
-                (profile_id,),
-            ).fetchall()
-        else:
-            rows = self.conn.execute(
-                "SELECT * FROM memories WHERE profile_id = ? AND status = ?",
-                (profile_id, status),
-            ).fetchall()
+        clauses = ["profile_id = ?"]
+        params = [profile_id]
+
+        if status is not None:
+            clauses.append("status = ?")
+            params.append(status)
+        if memory_type is not None:
+            clauses.append("type = ?")
+            params.append(memory_type)
+
+        query = f"SELECT * FROM memories WHERE {' AND '.join(clauses)}"
+        rows = self.conn.execute(query, params).fetchall()
         return [self._row_to_memory(row) for row in rows]
 
     def count_feedback(self) -> int:

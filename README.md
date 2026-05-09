@@ -132,20 +132,19 @@ TYPE_WEIGHTS = {
 ```python
 from memory_manager import MemoryManager
 
-manager = MemoryManager("memory.db")
+with MemoryManager("memory.db") as manager:
+    manager.add_feedback({
+        "profile_id": "ai_security",
+        "session_id": "discord_ai_security",
+        "message": "以后少推太早期的海外项目",
+        "created_at": "2026-05-09T10:00:00Z",
+    })
 
-manager.add_feedback({
-    "profile_id": "ai_security",
-    "session_id": "discord_ai_security",
-    "message": "以后少推太早期的海外项目",
-    "created_at": "2026-05-09T10:00:00Z",
-})
-
-context = manager.get_context(
-    profile_id="ai_security",
-    query="推荐 AI security 海外早期项目",
-    limit=5,
-)
+    context = manager.get_context(
+        profile_id="ai_security",
+        query="推荐 AI security 海外早期项目",
+        limit=5,
+    )
 
 print(context)
 ```
@@ -167,6 +166,7 @@ python3 -m pytest
 当前测试覆盖：
 
 - profile 隔离。
+- 同一条反馈在不同 profile 下不会合并。
 - 长期偏好能被后续 query 取出。
 - 项目负反馈能被相关 query 取出。
 - 重复反馈不会无限生成重复 memory，而是更新 `hit_count`。
@@ -176,6 +176,7 @@ python3 -m pytest
 - 方向相反的长期偏好会把旧 memory 标记为 `superseded`。
 - 非 mapping 输入、缺失字段、非字符串字段、非法时间和超长 message 会被拒绝。
 - SQLite 文件关闭后重新打开仍能读取 memory。
+- `MemoryManager` 支持 context manager 使用方式。
 - memory 写入失败时，raw feedback 会随同事务回滚。
 
 ## Strategy Notes

@@ -29,6 +29,19 @@ def test_profile_isolation():
     assert "机器人" in context[0]["content"]
 
 
+def test_same_text_different_profiles_not_merged():
+    manager = MemoryManager()
+    ai_memory = manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))[0]
+    robotics_memory = manager.add_feedback(make_message("robotics", "以后少推太早期的海外项目"))[0]
+
+    ai_context = manager.get_context("ai_security", "海外早期项目")
+    robotics_context = manager.get_context("robotics", "海外早期项目")
+
+    assert ai_memory["id"] != robotics_memory["id"]
+    assert ai_context[0]["id"] == ai_memory["id"]
+    assert robotics_context[0]["id"] == robotics_memory["id"]
+
+
 def test_long_term_preference_retrieval():
     manager = MemoryManager()
     manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))
@@ -179,6 +192,19 @@ def test_sqlite_persistence_after_reopen(tmp_path):
 
     assert len(context) == 1
     assert context[0]["profile_id"] == "ai_security"
+    assert "海外项目" in context[0]["content"]
+
+
+def test_context_manager_closes_and_persists(tmp_path):
+    db_path = tmp_path / "memory.db"
+
+    with MemoryManager(db_path) as manager:
+        manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))
+
+    with MemoryManager(db_path) as reopened:
+        context = reopened.get_context("ai_security", "海外早期项目")
+
+    assert len(context) == 1
     assert "海外项目" in context[0]["content"]
 
 
