@@ -59,14 +59,32 @@ investment-memory-manager/
 │   ├── models.py
 │   ├── storage.py
 │   ├── extractor.py
-│   └── retrieval.py
+│   ├── rules.py
+│   ├── normalization.py
+│   ├── retrieval.py
+│   ├── validation.py
+│   ├── conflicts.py
+│   ├── lifecycle.py
+│   ├── mock_llm.py
+│   ├── embeddings.py
+│   └── demo.py
 ├── tests/
+│   ├── fixtures/
+│   │   └── evaluation_cases.json
+│   ├── test_embeddings.py
+│   ├── test_evaluation.py
+│   ├── test_examples.py
 │   └── test_memory_manager.py
 ├── examples/
 │   └── basic_usage.py
+├── .github/
+│   └── workflows/
+│       └── test.yml
 ├── docs/
 │   ├── PROJECT_STRUCTURE.md
 │   └── WORKFLOW.md
+├── .env.example
+├── .gitignore
 ├── Problem.md
 ├── README.md
 ├── requirements.txt
@@ -92,18 +110,43 @@ investment-memory-manager/
 - `memory_manager/embeddings.py`：不调用外部模型的 deterministic mock embedding 接口。
 - `memory_manager/demo.py`：包级 CLI demo，可用 `python -m memory_manager.demo` 运行。
 - `tests/test_memory_manager.py`：核心行为测试。
+- `tests/test_embeddings.py`：mock embedding 和 cosine similarity 测试。
+- `tests/test_examples.py`：示例脚本和包级 demo smoke test。
+- `tests/test_evaluation.py`：离线 evaluation set 回归测试。
+- `tests/fixtures/evaluation_cases.json`：固定 feedback/query/expected 的小型评估集。
 - `examples/basic_usage.py`：演示写入反馈、冲突处理和读取上下文。
+- `.github/workflows/test.yml`：GitHub Actions，运行 compileall 和 pytest。
+- `.env.example`：环境变量示例，不包含真实 key。
 - `README.md`：项目目标、设计选择、运行方式、测试方式、未来工作。
 - `requirements.txt`：最小依赖，优先只放测试依赖，例如 `pytest`。
 - `pyproject.toml`：项目元信息和 pytest 配置。
 
 ## 当前测试覆盖
 
-- `test_profile_isolation`：不同 `profile_id` 的 memory 隔离。
-- `test_long_term_preference_retrieval`：长期偏好能被相关 query 取出。
-- `test_project_negative_feedback_retrieval`：项目负反馈能被相关 query 取出。
-- `test_duplicate_feedback_merge`：重复反馈合并到同一条 memory，并更新 `hit_count`。
-- `test_limit_context`：读取结果遵守 `limit`。
+当前测试总数：`38`。
+
+测试文件：
+
+- `tests/test_memory_manager.py`：MemoryManager 核心行为，共覆盖写入、读取、去重、冲突、生命周期、输入校验和持久化。
+- `tests/test_examples.py`：`examples/basic_usage.py` 和 `python -m memory_manager.demo` smoke test。
+- `tests/test_embeddings.py`：mock embedding deterministic 行为、相关性倾向和错误输入。
+- `tests/test_evaluation.py`：基于 `tests/fixtures/evaluation_cases.json` 的离线检索质量回归。
+
+覆盖范围：
+
+- profile 隔离和同文本不同 profile 不合并。
+- 长期偏好、项目负反馈、项目推进三类核心 memory。
+- content 归一化、关键词 alias、多片段反馈抽取。
+- 重复反馈 merge 和 `hit_count` 更新。
+- 空 query、无关 query、`limit <= 0`。
+- `recommendation` / `evaluation` 检索模式。
+- 未分类反馈只保存 raw feedback。
+- 简单冲突偏好 supersede。
+- `project_action` TTL、`expires_at` 和 `expired` 状态。
+- 输入校验：非 mapping、缺失字段、非法 timestamp、非法 profile/session id、非字符串字段、超长 message。
+- SQLite 持久化重开、context manager、写入失败事务回滚。
+- 损坏 JSON memory 字段和非法历史 timestamp 容错。
+- MockLLMExtractor、mock embedding、CLI demo、basic example、离线 evaluation set。
 
 ## 结构设计理由
 

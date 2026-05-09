@@ -193,19 +193,25 @@ query keywords 与 memory keywords 没有交集
 
 ## 当前测试覆盖
 
+当前测试总数：`38`，分布在 `tests/test_memory_manager.py`、`tests/test_examples.py`、`tests/test_embeddings.py`、`tests/test_evaluation.py` 和 `tests/fixtures/evaluation_cases.json`。
+
 - profile 隔离。
 - 同文本不同 profile 不合并。
-- 长期偏好检索。
-- 项目负反馈检索。
+- 长期偏好、项目负反馈、项目推进检索。
+- content 归一化、关键词 alias、多片段反馈抽取。
 - 重复反馈 merge。
 - limit 控制。
 - 空 query、无关 query、`limit <= 0`。
+- `recommendation` / `evaluation` 检索模式。
 - 未分类反馈只保存 raw feedback。
 - 简单冲突偏好 supersede。
-- 输入校验：非 mapping、缺失字段、非法 timestamp、非字符串字段、超长 message。
+- `project_action` TTL、`expires_at` 和 `expired` 状态。
+- 输入校验：非 mapping、缺失字段、非法 timestamp、非法 profile/session id、非字符串字段、超长 message。
 - SQLite 持久化重开。
 - context manager 使用方式。
 - 写入失败事务回滚。
+- 损坏 JSON memory 字段和非法历史 timestamp 容错。
+- MockLLMExtractor、mock embedding、CLI demo、basic example、离线 evaluation set。
 
 ## 当前用到的信息
 
@@ -238,7 +244,7 @@ query keywords 与 memory keywords 没有交集
 - 场景排序：`get_context()` 支持 `mode="recommendation"` 和 `mode="evaluation"` 调整类型权重。
 - 记忆生命周期：`project_action` 支持 90 天 hard TTL；`expire_memories(now)` 将过期 memory 标记为 `expired`。
 - 冲突处理：长期偏好方向相反且关键词/实体有交集时，旧 memory 标记为 `superseded`。
-- 工程交付：README、项目结构文档、工作流文档、示例脚本和 19 个测试已覆盖核心行为。
+- 工程交付：README、项目结构文档、工作流文档、示例脚本、CLI demo、CI 和 38 个测试已覆盖核心行为。
 - 示例验证：`examples/basic_usage.py` 有 smoke test 覆盖。
 
 ### P1 安全与可靠性补强
