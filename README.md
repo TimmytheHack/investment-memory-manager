@@ -55,6 +55,8 @@
 }
 ```
 
+`content` 会做轻度归一化，`source_message` 保留原文证据。例如“以后少推太早期的海外项目”会存成“少推荐太早期的海外项目”，但原始反馈仍保存在 `source_message`。
+
 `get_context()` 额外返回 `score` 字段，用于解释排序结果。
 如果 query 与 memory 没有关键词交集，该 memory 不会进入返回结果；返回项还会包含 `matched_keywords`，用于解释命中的关键词。
 
@@ -180,6 +182,7 @@ python3 -m pytest
 - 空 query、无关 query 和 `limit <= 0` 返回空结果。
 - 未分类反馈会保存 raw feedback，但不会生成 memory。
 - 方向相反的长期偏好会把旧 memory 标记为 `superseded`。
+- content 轻度归一化和投资语境关键词别名，例如 `出海 -> 海外`、`种子轮/pre-seed -> 早期`、`GTM 弱 -> 商业化太弱`。
 - 非 mapping 输入、缺失字段、非字符串字段、非法时间和超长 message 会被拒绝。
 - `profile_id` 和 `session_id` 只允许字母、数字、下划线和短横线。
 - SQLite 文件关闭后重新打开仍能读取 memory。

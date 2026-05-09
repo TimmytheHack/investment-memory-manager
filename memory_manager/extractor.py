@@ -11,20 +11,41 @@ from .models import (
 
 ACTION_PATTERNS = ["可以推进", "继续看", "值得跟", "值得关注", "follow", "跟进"]
 NEGATIVE_PREFERENCE_PATTERNS = ["少推", "少推荐", "不要", "少看", "降低关注"]
-POSITIVE_PREFERENCE_PATTERNS = ["多推", "多推荐", "更关注", "多看", "可以多看"]
+POSITIVE_PREFERENCE_PATTERNS = ["多推", "多推荐", "更关注", "多关注", "多看", "可以多看"]
 PREFERENCE_PATTERNS = ["以后", "偏好"] + NEGATIVE_PREFERENCE_PATTERNS + POSITIVE_PREFERENCE_PATTERNS
-NEGATIVE_PATTERNS = ["太弱", "不行", "商业化弱", "商业化太弱", "团队弱", "看过", "不推荐", "不值得"]
+NEGATIVE_PATTERNS = [
+    "太弱",
+    "不行",
+    "商业化弱",
+    "商业化太弱",
+    "团队弱",
+    "gtm弱",
+    "gtm 弱",
+    "go-to-market弱",
+    "go-to-market 弱",
+    "看过",
+    "不推荐",
+    "不值得",
+]
 
 KEYWORD_VOCAB = [
     "ai",
     "security",
     "海外",
+    "出海",
     "国内",
     "早期",
+    "种子轮",
+    "pre-seed",
+    "seed",
     "项目",
     "公司",
     "商业化",
+    "gtm",
+    "go-to-market",
     "团队",
+    "安全",
+    "网络安全",
     "融资",
     "市场",
     "推进",
@@ -41,6 +62,7 @@ KEYWORD_VOCAB = [
     "可以多看",
     "不要",
     "更关注",
+    "多关注",
     "降低关注",
     "偏好",
     "看过",
@@ -49,12 +71,26 @@ KEYWORD_VOCAB = [
     "不推荐",
 ]
 
+KEYWORD_ALIASES = {
+    "出海": ["海外"],
+    "种子轮": ["早期"],
+    "pre-seed": ["早期"],
+    "seed": ["早期"],
+    "gtm": ["商业化"],
+    "go-to-market": ["商业化"],
+    "安全": ["security"],
+    "网络安全": ["security"],
+}
+
 ENTITY_VOCAB = [
     "AI security",
     "ai security",
+    "网络安全",
+    "出海项目",
     "海外项目",
     "国内项目",
     "早期项目",
+    "种子轮项目",
     "商业化",
     "团队",
 ]
@@ -78,6 +114,10 @@ def extract_keywords(text: str) -> List[str]:
     for token in re.findall(r"[a-zA-Z][a-zA-Z0-9_-]*", text):
         keywords.add(token.lower())
 
+    for keyword in list(keywords):
+        for alias in KEYWORD_ALIASES.get(keyword, []):
+            keywords.add(alias)
+
     return sorted(keywords)
 
 
@@ -100,6 +140,26 @@ def classify_memory(text: str) -> Optional[str]:
     if any(pattern.lower() in lowered for pattern in ACTION_PATTERNS):
         return MEMORY_PROJECT_ACTION
     return None
+
+
+def canonicalize_content(text: str, memory_type: str) -> str:
+    content = text.strip()
+    content = re.sub(r"^(以后|后续|之后)[，,、\s]*", "", content)
+
+    replacements = [
+        ("少推", "少推荐"),
+        ("多推", "多推荐"),
+        ("商业化弱", "商业化太弱"),
+        (r"gtm\s*弱", "商业化太弱"),
+        (r"go-to-market\s*弱", "商业化太弱"),
+    ]
+    for source, target in replacements:
+        content = re.sub(source, target, content, flags=re.IGNORECASE)
+
+    if memory_type == MEMORY_LONG_TERM_PREFERENCE and content.startswith("可以多看"):
+        content = "多关注" + content[len("可以多看") :]
+
+    return content
 
 
 def preference_direction(text: str) -> Optional[str]:
@@ -126,16 +186,17 @@ def extract_memory(message: Dict[str, str]) -> Optional[Dict[str, object]]:
     memory_type = classify_memory(text)
     if memory_type is None:
         return None
+    content = canonicalize_content(text, memory_type)
 
     return {
         "profile_id": message["profile_id"],
         "session_id": message.get("session_id", ""),
         "type": memory_type,
-        "content": text,
+        "content": content,
         "source_message": text,
-        "entities": extract_entities(text),
-        "keywords": extract_keywords(text),
-        "normalized_content": normalize_text(text),
+        "entities": extract_entities(content),
+        "keywords": extract_keywords(content),
+        "normalized_content": normalize_text(content),
         "created_at": message["created_at"],
         "updated_at": message["created_at"],
         "importance": importance_for(memory_type),

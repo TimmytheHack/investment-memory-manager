@@ -65,11 +65,12 @@
 - 完成 P1 标识符字符集约束：`profile_id` / `session_id` 只允许字母、数字、下划线和短横线。
 - 完成 P1 异常数据容错：非法历史 timestamp 使用最低 recency score；损坏 JSON list 字段回退为空列表。
 - 扩展测试到 23 个，使用 `.venv/bin/python -m pytest` 运行结果为 `23 passed in 0.05s`。
+- 完成 P2 content 轻度归一化：保留 `source_message` 原文，同时将 `content` 规范成更适合 prompt 的表述。
+- 完成 P2 同义词与领域词扩展：支持 `出海 -> 海外`、`种子轮/pre-seed/seed -> 早期`、`GTM/go-to-market -> 商业化`、`网络安全 -> security`。
+- 扩展测试到 24 个，使用 `.venv/bin/python -m pytest` 运行结果为 `24 passed in 0.05s`。
 
 ## 待完成
 
-- P2：实现 content 轻度归一化。
-- P2：扩展同义词与领域词表。
 - P2：支持一句反馈抽取多条 memory。
 - P2：增加业务场景感知检索，例如推荐项目和评估公司使用不同 type weight。
 - P2：增加 hard expiration / TTL / expired status。
@@ -214,6 +215,7 @@ query keywords 与 memory keywords 没有交集
 - 安全性：SQL 全部使用参数绑定；不使用 `eval`、`subprocess`、网络请求或真实 API key；`.gitignore` 忽略 `.env`、`.env.*`、本地 SQLite 文件、虚拟环境和缓存。
 - 可靠性：`add_feedback()` 使用事务封装 raw feedback 和 memory 写入；支持 SQLite 持久化重开；支持 context manager；memory 写入失败会回滚 raw feedback；非法历史 timestamp 不会拖垮检索。
 - 鲁棒性：输入必须是 mapping；必填字段、字段类型、ISO timestamp、长度限制、标识符字符集都有测试；损坏 JSON list 字段会回退为空列表；未分类反馈只保存 raw feedback。
+- 抽取质量：`content` 做轻度归一化，`source_message` 保留原文；投资语境同义词会展开为可检索关键词。
 - 检索质量：按 profile 隔离；只读取 active memory；空 query、无关键词 query、无关键词交集时返回空；返回 `score` 和 `matched_keywords`。
 - 冲突处理：长期偏好方向相反且关键词/实体有交集时，旧 memory 标记为 `superseded`。
 - 工程交付：README、项目结构文档、工作流文档、示例脚本和 19 个测试已覆盖核心行为。
@@ -225,8 +227,6 @@ query keywords 与 memory keywords 没有交集
 
 ### P2 抽取与检索质量补强
 
-- content 轻度归一化：把“以后少推太早期的海外项目”整理为“少推荐太早期的海外项目”，但保留 `source_message` 作为原文证据。
-- 同义词与领域词扩展：加入“出海”“种子轮”“pre-seed”“GTM 弱”“go-to-market 弱”“安全”“网络安全”等投资语境词。
 - 一句反馈拆多条 memory：例如“海外项目可以推进，但太早期先别看”应同时产出 action 和 preference。
 - 分类优先级调整：当一句话同时包含偏好和负反馈时，考虑返回多条 memory，而不是只按固定优先级选一类。
 - 业务场景检索模式：推荐项目时提高 `long_term_preference` 权重；评估公司时提高 `project_negative_feedback` 权重。

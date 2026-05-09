@@ -44,10 +44,12 @@ def test_same_text_different_profiles_not_merged():
 
 def test_long_term_preference_retrieval():
     manager = MemoryManager()
-    manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))
+    changed = manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))
 
     context = manager.get_context("ai_security", "推荐 AI security 海外早期项目")
 
+    assert changed[0]["content"] == "少推荐太早期的海外项目"
+    assert changed[0]["source_message"] == "以后少推太早期的海外项目"
     assert context
     assert context[0]["type"] == MEMORY_LONG_TERM_PREFERENCE
     assert "海外项目" in context[0]["content"]
@@ -56,13 +58,25 @@ def test_long_term_preference_retrieval():
 
 def test_project_negative_feedback_retrieval():
     manager = MemoryManager()
-    manager.add_feedback(make_message("ai_security", "这个公司之前看过，商业化太弱"))
+    changed = manager.add_feedback(make_message("ai_security", "这个公司之前看过，GTM 弱"))
 
     context = manager.get_context("ai_security", "这个公司商业化怎么样")
 
+    assert changed[0]["content"] == "这个公司之前看过，商业化太弱"
     assert context
     assert context[0]["type"] == MEMORY_PROJECT_NEGATIVE_FEEDBACK
     assert "商业化太弱" in context[0]["content"]
+
+
+def test_keyword_aliases_support_investment_terms():
+    manager = MemoryManager()
+    changed = manager.add_feedback(make_message("ai_security", "以后少推出海种子轮网络安全项目"))
+
+    context = manager.get_context("ai_security", "海外早期 security 项目")
+
+    assert {"海外", "早期", "security"}.issubset(set(changed[0]["keywords"]))
+    assert context
+    assert context[0]["id"] == changed[0]["id"]
 
 
 def test_duplicate_feedback_merge():
@@ -138,7 +152,7 @@ def test_conflict_preference_supersedes_old_memory():
     assert old_record.status == MEMORY_STATUS_SUPERSEDED
     assert len(context) == 1
     assert context[0]["id"] == new_memory["id"]
-    assert "可以多看" in context[0]["content"]
+    assert "多关注" in context[0]["content"]
 
 
 def test_missing_required_fields():
