@@ -323,6 +323,53 @@ def test_add_feedback_rolls_back_when_memory_write_fails(monkeypatch):
     assert manager.get_context("ai_security", "海外早期项目") == []
 
 
+def test_add_feedback_rolls_back_when_merge_fails(monkeypatch):
+    manager = MemoryManager()
+    original = manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))[0]
+
+    def fail_merge(existing, incoming):
+        raise RuntimeError("simulated memory merge failure")
+
+    monkeypatch.setattr(manager.storage, "merge_memory", fail_merge)
+
+    with pytest.raises(RuntimeError, match="simulated memory merge failure"):
+        manager.add_feedback(
+            make_message("ai_security", "以后少推太早期的海外项目", "2026-05-10T10:00:00Z")
+        )
+
+    context = manager.get_context("ai_security", "海外早期项目")
+
+    assert manager.storage.count_feedback() == 1
+    assert len(context) == 1
+    assert context[0]["id"] == original["id"]
+    assert context[0]["hit_count"] == 1
+    assert context[0]["updated_at"] == original["updated_at"]
+
+
+def test_add_feedback_rolls_back_when_conflict_status_update_fails(monkeypatch):
+    manager = MemoryManager()
+    old_memory = manager.add_feedback(make_message("ai_security", "以后少推海外 AI security 项目"))[0]
+
+    def fail_status_update(memory_id, status, updated_at):
+        raise RuntimeError("simulated status update failure")
+
+    monkeypatch.setattr(manager.storage, "update_memory_status", fail_status_update)
+
+    with pytest.raises(RuntimeError, match="simulated status update failure"):
+        manager.add_feedback(
+            make_message("ai_security", "以后可以多看海外 AI security", "2026-05-10T10:00:00Z")
+        )
+
+    all_memories = manager.storage.list_memories("ai_security", status=None)
+    context = manager.get_context("ai_security", "海外 AI security 项目")
+
+    assert manager.storage.count_feedback() == 1
+    assert len(all_memories) == 1
+    assert all_memories[0].id == old_memory["id"]
+    assert all_memories[0].status == MEMORY_STATUS_ACTIVE
+    assert context[0]["id"] == old_memory["id"]
+
+
 def test_corrupt_json_memory_fields_fallback_to_empty_lists():
     manager = MemoryManager()
     memory = manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))[0]
