@@ -1,3 +1,5 @@
+import sqlite3
+
 import pytest
 
 from memory_manager import (
@@ -363,6 +365,53 @@ def test_context_manager_closes_and_persists(tmp_path):
 
     assert len(context) == 1
     assert "海外项目" in context[0]["content"]
+
+
+def test_existing_database_without_expires_at_is_migrated(tmp_path):
+    db_path = tmp_path / "legacy_memory.db"
+    conn = sqlite3.connect(db_path)
+    conn.executescript(
+        """
+        CREATE TABLE feedback_messages (
+            id TEXT PRIMARY KEY,
+            profile_id TEXT NOT NULL,
+            session_id TEXT NOT NULL,
+            message TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            stored_at TEXT NOT NULL
+        );
+
+        CREATE TABLE memories (
+            id TEXT PRIMARY KEY,
+            profile_id TEXT NOT NULL,
+            session_id TEXT NOT NULL,
+            type TEXT NOT NULL,
+            content TEXT NOT NULL,
+            source_message TEXT NOT NULL,
+            entities_json TEXT NOT NULL,
+            keywords_json TEXT NOT NULL,
+            normalized_content TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            importance REAL NOT NULL,
+            hit_count INTEGER NOT NULL,
+            status TEXT NOT NULL
+        );
+        """
+    )
+    conn.close()
+
+    with MemoryManager(db_path) as manager:
+        columns = {
+            row["name"]
+            for row in manager.storage.conn.execute("PRAGMA table_info(memories)").fetchall()
+        }
+        changed = manager.add_feedback(make_message("ai_security", "A项目可以推进"))
+        context = manager.get_context("ai_security", "A项目推进")
+
+    assert "expires_at" in columns
+    assert changed[0]["expires_at"] == "2026-08-07T10:00:00Z"
+    assert context[0]["id"] == changed[0]["id"]
 
 
 def test_add_feedback_rolls_back_when_memory_write_fails(monkeypatch):
