@@ -194,7 +194,7 @@
           "query": "国内 security 项目",
           "mode": "default",
           "expected_top_type": "long_term_preference",
-          "expected_content_contains": "多关注"
+          "expected_content_contains": "可以多看"
         }
       ],
       "test_focus": [
@@ -233,7 +233,7 @@
           "query": "国内 growth security",
           "mode": "default",
           "expected_top_type": "long_term_preference",
-          "expected_content_contains": "多关注"
+          "expected_content_contains": "可以多看"
         }
       ],
       "test_focus": [

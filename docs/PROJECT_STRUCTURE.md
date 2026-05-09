@@ -26,6 +26,7 @@ investment-memory-manager/
 │   │   ├── dialogue_scenarios.md
 │   │   └── evaluation_cases.json
 │   ├── test_embeddings.py
+│   ├── test_dialogue_scenarios.py
 │   ├── test_evaluation.py
 │   ├── test_examples.py
 │   └── test_memory_manager.py
@@ -77,6 +78,7 @@ investment-memory-manager/
 │   │   ├── dialogue_scenarios.md
 │   │   └── evaluation_cases.json
 │   ├── test_embeddings.py
+│   ├── test_dialogue_scenarios.py
 │   ├── test_evaluation.py
 │   ├── test_examples.py
 │   └── test_memory_manager.py
@@ -116,6 +118,7 @@ investment-memory-manager/
 - `memory_manager/embeddings.py`：不调用外部模型的 deterministic mock embedding 接口。
 - `memory_manager/demo.py`：包级 CLI demo，可用 `python -m memory_manager.demo` 运行。
 - `tests/test_memory_manager.py`：核心行为测试。
+- `tests/test_dialogue_scenarios.py`：读取 `dialogue_scenario_cases.json`，批量验证 current behavior 对话场景，并检查 aspirational cases 的文档结构。
 - `tests/test_embeddings.py`：mock embedding 和 cosine similarity 测试。
 - `tests/test_examples.py`：示例脚本和包级 demo smoke test。
 - `tests/test_evaluation.py`：离线 evaluation set 回归测试。
