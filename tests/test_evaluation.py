@@ -25,7 +25,7 @@ def test_offline_evaluation_cases(case):
             }
         )
 
-    context = manager.get_context(case["profile_id"], case["query"])
+    context = manager.get_context(case["profile_id"], case["query"], mode=case.get("mode", "default"))
 
     assert context
     assert context[0]["type"] == case["expected_type"]

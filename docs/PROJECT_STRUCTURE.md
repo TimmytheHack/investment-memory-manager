@@ -124,7 +124,7 @@ investment-memory-manager/
 - `tests/test_evaluation.py`：离线 evaluation set 回归测试。
 - `tests/fixtures/dialogue_scenario_cases.json`：从高变体对话语料中抽取的机器可读测试候选，分为 `current_behavior` 和 `aspirational_quality` 两组。
 - `tests/fixtures/dialogue_scenarios.md`：高变体 IM 对话语料，用于后续大规模分类、检索、冲突、鲁棒性和负例测试设计。
-- `tests/fixtures/evaluation_cases.json`：固定 feedback/query/expected 的小型评估集。
+- `tests/fixtures/evaluation_cases.json`：固定 feedback/query/expected/mode 的离线检索质量回归集。
 - `examples/basic_usage.py`：演示写入反馈、冲突处理和读取上下文。
 - `.github/workflows/test.yml`：GitHub Actions，运行 compileall 和 pytest。
 - `.env.example`：环境变量示例，不包含真实 key。
@@ -142,7 +142,7 @@ investment-memory-manager/
 - `tests/test_memory_manager.py`：MemoryManager 核心行为，共覆盖写入、读取、去重、冲突、生命周期、输入校验和持久化。
 - `tests/test_examples.py`：`examples/basic_usage.py` 和 `python -m memory_manager.demo` smoke test。
 - `tests/test_embeddings.py`：mock embedding deterministic 行为、相关性倾向和错误输入。
-- `tests/test_evaluation.py`：基于 `tests/fixtures/evaluation_cases.json` 的离线检索质量回归。
+- `tests/test_evaluation.py`：基于 `tests/fixtures/evaluation_cases.json` 的离线检索质量回归，支持可选检索 `mode`。
 
 覆盖范围：
 

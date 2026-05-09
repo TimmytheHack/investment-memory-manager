@@ -30,5 +30,99 @@
     "query": "A项目推进",
     "expected_type": "project_action",
     "expected_content_contains": "A项目可以推进"
+  },
+  {
+    "name": "english_project_action",
+    "profile_id": "enterprise_ai",
+    "feedback": [
+      "DataRoom AI 值得跟，约 founder，下周进 IC prep"
+    ],
+    "query": "DataRoom AI 值得跟",
+    "expected_type": "project_action",
+    "expected_content_contains": "DataRoom AI 值得跟"
+  },
+  {
+    "name": "negative_history_with_project_name",
+    "profile_id": "enterprise_ai",
+    "feedback": [
+      "WorkGraph 之前看过，两次 demo 都没看到真实 workflow depth"
+    ],
+    "query": "WorkGraph 之前看过",
+    "expected_type": "project_negative_feedback",
+    "expected_content_contains": "WorkGraph 之前看过"
+  },
+  {
+    "name": "valid_follow_action_in_english",
+    "profile_id": "ai_infra",
+    "feedback": [
+      "VectorCache is worth a follow. Founder knows infra buyers, keep it warm."
+    ],
+    "query": "VectorCache follow",
+    "expected_type": "project_action",
+    "expected_content_contains": "VectorCache"
+  },
+  {
+    "name": "domestic_positive_preference",
+    "profile_id": "ai_security",
+    "feedback": [
+      "国内安全项目最近可以多看，政企预算有变化"
+    ],
+    "query": "国内 security 项目",
+    "expected_type": "long_term_preference",
+    "expected_content_contains": "可以多看"
+  },
+  {
+    "name": "alias_query_matches_overseas_seed_security",
+    "profile_id": "ai_security",
+    "feedback": [
+      "以后少推出海种子轮网络安全"
+    ],
+    "query": "海外 pre-seed security",
+    "expected_type": "long_term_preference",
+    "expected_content_contains": "少推荐出海种子轮网络安全"
+  },
+  {
+    "name": "recommendation_mode_prefers_preference",
+    "profile_id": "ai_security",
+    "feedback": [
+      "以后少推太早期海外项目",
+      "OceanSOC 之前看过，商业化太弱"
+    ],
+    "query": "推荐海外早期项目 OceanSOC 商业化",
+    "mode": "recommendation",
+    "expected_type": "long_term_preference",
+    "expected_content_contains": "少推荐太早期海外项目"
+  },
+  {
+    "name": "evaluation_mode_prefers_negative_feedback",
+    "profile_id": "ai_security",
+    "feedback": [
+      "以后少推海外项目",
+      "OceanSOC 之前看过，商业化太弱"
+    ],
+    "query": "评估 OceanSOC 海外项目 商业化",
+    "mode": "evaluation",
+    "expected_type": "project_negative_feedback",
+    "expected_content_contains": "商业化太弱"
+  },
+  {
+    "name": "chinese_punctuation_mixed_action",
+    "profile_id": "ai_security",
+    "feedback": [
+      "CyberMint，可以推进！！但，海外太早期的，先别看"
+    ],
+    "query": "CyberMint 推进",
+    "expected_type": "project_action",
+    "expected_content_contains": "CyberMint，可以推进"
+  },
+  {
+    "name": "chinese_punctuation_mixed_preference",
+    "profile_id": "ai_security",
+    "feedback": [
+      "CyberMint，可以推进！！但，海外太早期的，先别看"
+    ],
+    "query": "海外早期项目",
+    "expected_type": "long_term_preference",
+    "expected_content_contains": "先别看"
   }
 ]
