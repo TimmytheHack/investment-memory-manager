@@ -29,6 +29,8 @@ investment-memory-manager/
 │   ├── test_dialogue_scenarios.py
 │   ├── test_evaluation.py
 │   ├── test_examples.py
+│   ├── test_performance.py
+│   ├── test_security.py
 │   └── test_memory_manager.py
 ├── examples/
 │   └── basic_usage.py
@@ -81,6 +83,8 @@ investment-memory-manager/
 │   ├── test_dialogue_scenarios.py
 │   ├── test_evaluation.py
 │   ├── test_examples.py
+│   ├── test_performance.py
+│   ├── test_security.py
 │   └── test_memory_manager.py
 ├── examples/
 │   └── basic_usage.py
@@ -122,6 +126,8 @@ investment-memory-manager/
 - `tests/test_embeddings.py`：mock embedding 和 cosine similarity 测试。
 - `tests/test_examples.py`：示例脚本和包级 demo smoke test。
 - `tests/test_evaluation.py`：离线 evaluation set 回归测试。
+- `tests/test_performance.py`：本地 1000 条反馈 workload smoke test，使用 `slow` marker。
+- `tests/test_security.py`：SQL 注入风格字符串和 profile 泄漏防护测试。
 - `tests/fixtures/dialogue_scenario_cases.json`：从高变体对话语料中抽取的机器可读测试候选，分为 `current_behavior` 和 `aspirational_quality` 两组。
 - `tests/fixtures/dialogue_scenarios.md`：高变体 IM 对话语料，用于后续大规模分类、检索、冲突、鲁棒性和负例测试设计。
 - `tests/fixtures/evaluation_cases.json`：固定 feedback/query/expected/mode 的离线检索质量回归集。

@@ -20,3 +20,7 @@ include = ["memory_manager*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "security: security and abuse-case tests",
+    "slow: larger workload smoke tests",
+]
