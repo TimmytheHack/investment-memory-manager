@@ -1,2 +1,185 @@
-# investment-memory-manager
-A lightweight memory manager for an investment manager bot.
+# Investment Manager Bot MemoryManager
+
+一个面向投资经理 Bot 的轻量记忆管理模块。它把 IM 群里的人工反馈保存成结构化 memory，并在后续推荐或分析时按 `profile_id + query` 取回相关上下文。
+
+## Goal
+
+投资经理 Bot 每天会读取市场日报、搜索项目并向 IM 群推荐项目。人类反馈会越来越多，不能每次都把所有历史信息塞进 prompt。
+
+这个项目实现一个最小可行版本：
+
+- 保存原始反馈。
+- 抽取结构化 memory。
+- 对重复反馈做合并。
+- 保证不同 `profile_id` 之间的记忆隔离。
+- 按 query 返回少量高相关 memory，避免 prompt 过长。
+
+## Design Choice
+
+第一版选择 **SQLite + rule-based extractor + lightweight retrieval**。
+
+原因：
+
+- SQLite 是本地持久化方案，不需要外部服务，评审可以直接运行。
+- 规则抽取是确定性的，不依赖真实 LLM key，方便测试和 debug。
+- 检索使用关键词重合、类型权重、重要度和时间分数，足够覆盖题目要求。
+- 不引入 LangChain、向量数据库或复杂 agent 框架，避免把笔试题做成过重系统。
+
+## Memory Types
+
+当前实现三类核心 memory：
+
+- `project_action`：项目推进类，例如“A项目可以推进”。
+- `long_term_preference`：长期偏好类，例如“以后少推太早期的海外项目”。
+- `project_negative_feedback`：项目负反馈类，例如“这个公司之前看过，商业化太弱”。
+
+## Data Model
+
+每条 memory 返回为普通 dict，核心字段如下：
+
+```json
+{
+  "id": "mem_xxx",
+  "profile_id": "ai_security",
+  "session_id": "discord_ai_security",
+  "type": "long_term_preference",
+  "content": "以后少推太早期的海外项目",
+  "source_message": "以后少推太早期的海外项目",
+  "entities": ["海外项目", "早期项目"],
+  "keywords": ["少推", "早期", "海外", "项目"],
+  "created_at": "2026-05-09T10:00:00Z",
+  "updated_at": "2026-05-09T10:00:00Z",
+  "importance": 0.9,
+  "hit_count": 1,
+  "status": "active"
+}
+```
+
+`get_context()` 额外返回 `score` 字段，用于解释排序结果。
+
+## Write Flow
+
+```text
+raw feedback
+-> validate required fields
+-> save raw feedback into feedback_messages
+-> rule-based classification
+-> extract content / keywords / entities
+-> deduplicate under same profile_id and type
+-> insert new memory or merge existing memory
+-> return changed memories
+```
+
+重复判断第一版使用：
+
+- 同 `profile_id`
+- 同 `type`
+- normalized content 相同，或 keyword Jaccard overlap 大于等于 `0.8`
+
+重复命中后不会新增 memory，而是更新：
+
+- `updated_at`
+- `source_message`
+- `keywords`
+- `entities`
+- `importance`
+- `hit_count`
+
+## Read Flow
+
+```text
+profile_id + query
+-> load active memories under the profile
+-> extract query keywords
+-> score candidates
+-> sort by score desc and updated_at desc
+-> return top-k memories
+```
+
+评分逻辑：
+
+```text
+score =
+  keyword_overlap * 2.0
+  + type_weight
+  + importance
+  + recency_score
+  + hit_count_bonus
+```
+
+类型权重：
+
+```python
+TYPE_WEIGHTS = {
+    "long_term_preference": 1.2,
+    "project_negative_feedback": 1.1,
+    "project_action": 1.0,
+}
+```
+
+## Usage
+
+```python
+from memory_manager import MemoryManager
+
+manager = MemoryManager("memory.db")
+
+manager.add_feedback({
+    "profile_id": "ai_security",
+    "session_id": "discord_ai_security",
+    "message": "以后少推太早期的海外项目",
+    "created_at": "2026-05-09T10:00:00Z",
+})
+
+context = manager.get_context(
+    profile_id="ai_security",
+    query="推荐 AI security 海外早期项目",
+    limit=5,
+)
+
+print(context)
+```
+
+## Run Tests
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pytest
+```
+
+如果不需要虚拟环境，也可以直接运行：
+
+```bash
+python3 -m pytest
+```
+
+当前测试覆盖：
+
+- profile 隔离。
+- 长期偏好能被后续 query 取出。
+- 项目负反馈能被相关 query 取出。
+- 重复反馈不会无限生成重复 memory，而是更新 `hit_count`。
+- `get_context(limit=2)` 最多返回 2 条。
+
+## Strategy Notes
+
+这个实现借鉴了 agent memory 系统里的几个思想，但保持本地轻量：
+
+- `profile_id` 是 memory namespace，避免不同投资方向互相污染。
+- `type` 控制 memory 的业务语义，方便后续按场景选择性注入 prompt。
+- `importance` 和 `recency_score` 近似模拟记忆巩固与衰减。
+- `hit_count` 让重复出现的反馈更稳定，而不是不断新增重复 memory。
+- 保存 raw feedback 和 derived memory 两层数据，方便以后重新抽取或审计。
+
+## Future Work
+
+可以继续扩展，但不放进第一版核心 scope：
+
+- embedding retrieval：用向量相似度补充关键词检索。
+- LLM-based extraction：用 LLM 抽取更精细的实体、项目名和偏好条件。
+- conflict-aware update：识别“少推海外项目”和“可以多看海外 AI security”这类冲突偏好。
+- memory decay / expiration：对过期市场信号降权或失效。
+- richer memory types：增加 `project_history`、`market_signal`、`temporary_state`。
+- IM / MongoDB integration：接真实消息流和长期数据库。
+- evaluation：用人工反馈或离线 query set 评估 retrieval quality。
