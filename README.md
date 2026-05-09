@@ -202,6 +202,8 @@ python3 -m pytest
 
 如果未来增加 LLM extractor 或 embedding，请只通过本地 `.env` 或 shell 环境变量提供 key，并保持 `.env` 不提交。仓库只保留 [.env.example](/Users/tz/Desktop/Projects/investment-memory-manager/.env.example) 作为变量名示例。
 
+仓库包含 `MockLLMExtractor` 作为接口演示，它不调用外部 API，内部仍使用确定性规则抽取，方便测试保持本地可运行。
+
 ## Strategy Notes
 
 这个实现借鉴了 agent memory 系统里的几个思想，但保持本地轻量：

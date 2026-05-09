@@ -6,6 +6,7 @@ from memory_manager import (
     MEMORY_PROJECT_NEGATIVE_FEEDBACK,
     MemoryManager,
 )
+from memory_manager.mock_llm import MockLLMExtractor
 from memory_manager.models import MEMORY_STATUS_ACTIVE, MEMORY_STATUS_EXPIRED, MEMORY_STATUS_SUPERSEDED
 
 
@@ -191,6 +192,19 @@ def test_unknown_feedback_saved_without_memory():
     assert changed == []
     assert manager.storage.count_feedback() == 1
     assert manager.get_context("ai_security", "海外项目") == []
+
+
+def test_mock_llm_extractor_is_deterministic_and_local():
+    extractor = MockLLMExtractor()
+    message = make_message("ai_security", "A项目可以推进，但太早期先别看")
+
+    memories = extractor.extract(message)
+
+    assert len(memories) == 2
+    assert {memory["type"] for memory in memories} == {
+        MEMORY_PROJECT_ACTION,
+        MEMORY_LONG_TERM_PREFERENCE,
+    }
 
 
 def test_conflict_preference_supersedes_old_memory():

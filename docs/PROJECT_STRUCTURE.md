@@ -12,6 +12,7 @@ investment-memory-manager/
 │   ├── storage.py
 │   ├── extractor.py
 │   ├── retrieval.py
+│   ├── mock_llm.py
 │   └── demo.py
 ├── tests/
 │   └── test_memory_manager.py
@@ -71,6 +72,7 @@ investment-memory-manager/
 - `memory_manager/storage.py`：SQLite 初始化、raw feedback 保存、memory CRUD、去重查询。
 - `memory_manager/extractor.py`：规则分类、content/keywords/entities 抽取、文本 normalize。
 - `memory_manager/retrieval.py`：query 关键词抽取、候选 memory 打分、排序。
+- `memory_manager/mock_llm.py`：不调用外部 API 的 mock LLM extractor 接口演示。
 - `memory_manager/demo.py`：包级 CLI demo，可用 `python -m memory_manager.demo` 运行。
 - `tests/test_memory_manager.py`：核心行为测试。
 - `examples/basic_usage.py`：演示写入反馈、冲突处理和读取上下文。

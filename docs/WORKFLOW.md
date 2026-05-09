@@ -81,10 +81,11 @@
 - 完成 P3 包级 CLI demo：支持 `.venv/bin/python -m memory_manager.demo`。
 - 补充 CLI demo smoke test。
 - 扩展测试到 30 个，使用 `.venv/bin/python -m pytest` 运行结果为 `30 passed in 0.16s`。
+- 完成 P3 mock LLM extractor 接口演示：`MockLLMExtractor` 不调用外部 API，内部委托确定性规则抽取。
+- 扩展测试到 31 个，使用 `.venv/bin/python -m pytest` 运行结果为 `31 passed in 0.19s`。
 
 ## 待完成
 
-- P3：增加 mock LLM extractor 接口演示，不调用真实 API。
 - P3：增加 embedding retrieval 接口预留或 mock，不引入真实模型依赖。
 - P3：增加离线 evaluation set。
 - P3：增加 lint/type check/CI 配置。
