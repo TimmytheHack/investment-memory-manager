@@ -85,10 +85,11 @@
 - 扩展测试到 31 个，使用 `.venv/bin/python -m pytest` 运行结果为 `31 passed in 0.19s`。
 - 完成 P3 embedding retrieval 接口预留：`mock_embed()` 和 `cosine_similarity()` 不调用外部模型。
 - 扩展测试到 35 个，使用 `.venv/bin/python -m pytest` 运行结果为 `35 passed in 0.18s`。
+- 完成 P3 离线 evaluation set：用 JSON 固定 feedback/query/expected 组合，防止检索质量回归。
+- 扩展测试到 38 个，使用 `.venv/bin/python -m pytest` 运行结果为 `38 passed in 0.18s`。
 
 ## 待完成
 
-- P3：增加离线 evaluation set。
 - P3：增加 lint/type check/CI 配置。
 
 ## 推荐 memory 类型
@@ -264,7 +265,7 @@ query keywords 与 memory keywords 没有交集
 - lint/type check：增加 ruff/mypy 或 pyright，但不要让依赖复杂度压过笔试主体。
 - CI：增加 GitHub Actions 跑 pytest。
 - pyproject 完善：补充 package metadata、optional dev dependencies。
-- 评估集：维护一组 query-memory expected results，用于检索质量回归。
+- 评估集：已维护一组 query-memory expected results，用于检索质量回归；后续可以继续扩充样本。
 
 ### P3 LLM / Embedding 可选补强
 

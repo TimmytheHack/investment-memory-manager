@@ -195,6 +195,7 @@ python3 -m pytest
 - memory 写入失败时，raw feedback 会随同事务回滚。
 - 损坏的 JSON memory 字段和非法历史 timestamp 不会拖垮检索。
 - `examples/basic_usage.py` 被纳入 smoke test，避免示例失效。
+- `tests/fixtures/evaluation_cases.json` 提供小型离线评估集，防止检索质量回归。
 
 ## API Keys
 

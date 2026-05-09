@@ -16,6 +16,11 @@ investment-memory-manager/
 │   ├── embeddings.py
 │   └── demo.py
 ├── tests/
+│   ├── fixtures/
+│   │   └── evaluation_cases.json
+│   ├── test_embeddings.py
+│   ├── test_evaluation.py
+│   ├── test_examples.py
 │   └── test_memory_manager.py
 ├── examples/
 │   └── basic_usage.py
@@ -35,7 +40,7 @@ investment-memory-manager/
 - `Problem.md` 是题目文件，暂不改动。
 - `README.md` 已补全项目目标、设计选择、流程、示例、测试方式和未来工作。
 - `memory_manager/` 是核心包。
-- `tests/` 包含 pytest 测试。
+- `tests/` 包含 pytest 测试和小型离线 evaluation set。
 - `examples/` 包含最小可运行示例。
 - `docs/` 保存中文过程记录。
 

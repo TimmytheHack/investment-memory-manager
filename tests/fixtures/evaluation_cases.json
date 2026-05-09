@@ -1,0 +1,34 @@
+[
+  {
+    "name": "long_term_preference_for_overseas_seed",
+    "profile_id": "ai_security",
+    "feedback": [
+      "以后少推太早期的海外项目",
+      "这个公司之前看过，商业化太弱"
+    ],
+    "query": "推荐 AI security 海外早期项目",
+    "expected_type": "long_term_preference",
+    "expected_content_contains": "少推荐太早期的海外项目"
+  },
+  {
+    "name": "negative_feedback_for_commercialization",
+    "profile_id": "ai_security",
+    "feedback": [
+      "以后少推太早期的海外项目",
+      "这个公司之前看过，GTM 弱"
+    ],
+    "query": "这个公司商业化怎么样",
+    "expected_type": "project_negative_feedback",
+    "expected_content_contains": "商业化太弱"
+  },
+  {
+    "name": "mixed_feedback_project_action",
+    "profile_id": "ai_security",
+    "feedback": [
+      "A项目可以推进，但太早期先别看"
+    ],
+    "query": "A项目推进",
+    "expected_type": "project_action",
+    "expected_content_contains": "A项目可以推进"
+  }
+]
