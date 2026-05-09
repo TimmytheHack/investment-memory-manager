@@ -1,8 +1,8 @@
-# Investment Manager Bot MemoryManager
+# 投资经理 Bot 轻量记忆管理
 
 一个面向投资经理 Bot 的轻量记忆管理模块。它把 IM 群里的人工反馈保存成结构化 memory，并在后续推荐或分析时按 `profile_id + query` 取回相关上下文。
 
-## Goal
+## 项目目标
 
 投资经理 Bot 每天会读取市场日报、搜索项目并向 IM 群推荐项目。人类反馈会越来越多，不能每次都把所有历史信息塞进 prompt。
 
@@ -14,7 +14,7 @@
 - 保证不同 `profile_id` 之间的记忆隔离。
 - 按 query 返回少量高相关 memory，避免 prompt 过长。
 
-## Design Choice
+## 设计选择
 
 第一版选择 **SQLite + rule-based extractor + lightweight retrieval**。
 
@@ -25,7 +25,7 @@
 - 检索使用关键词重合、类型权重、重要度和时间分数，足够覆盖题目要求。
 - 不引入 LangChain、向量数据库或复杂 agent 框架，避免把笔试题做成过重系统。
 
-## Memory Types
+## 记忆类型
 
 当前实现三类核心 memory：
 
@@ -33,7 +33,7 @@
 - `long_term_preference`：长期偏好类，例如“以后少推太早期的海外项目”。
 - `project_negative_feedback`：项目负反馈类，例如“这个公司之前看过，商业化太弱”。
 
-## Data Model
+## 数据模型
 
 每条 memory 返回为普通 dict，核心字段如下：
 
@@ -60,7 +60,7 @@
 `get_context()` 额外返回 `score` 字段，用于解释排序结果。
 如果 query 与 memory 没有关键词交集，该 memory 不会进入返回结果；返回项还会包含 `matched_keywords`，用于解释命中的关键词。
 
-## Write Flow
+## 写入流程
 
 ```text
 raw feedback
@@ -96,7 +96,7 @@ raw feedback
 
 命中时，旧 memory 会被标记为 `superseded`，后续 `get_context()` 默认只读取 active memory。
 
-## Read Flow
+## 读取流程
 
 ```text
 profile_id + query
@@ -129,7 +129,7 @@ TYPE_WEIGHTS = {
 }
 ```
 
-## Usage
+## 使用示例
 
 ```python
 from memory_manager import MemoryManager
@@ -152,7 +152,7 @@ context = manager.get_context(
 print(context)
 ```
 
-## Run Tests
+## 运行测试
 
 ```bash
 python3.12 -m venv .venv
@@ -162,7 +162,7 @@ python3.12 -m venv .venv
 .venv/bin/python -m pytest
 ```
 
-## Run Example
+## 运行示例
 
 ```bash
 .venv/bin/python examples/basic_usage.py
@@ -175,7 +175,7 @@ python3.12 -m venv .venv
 python3 -m pytest
 ```
 
-当前测试覆盖：
+当前共有 84 个 pytest 测试，覆盖：
 
 - profile 隔离。
 - 同一条反馈在不同 profile 下不会合并。
@@ -193,13 +193,19 @@ python3 -m pytest
 - 非 mapping 输入、缺失字段、非字符串字段、非法时间和超长 message 会被拒绝。
 - `profile_id` 和 `session_id` 只允许字母、数字、下划线和短横线。
 - SQLite 文件关闭后重新打开仍能读取 memory。
+- 旧 SQLite schema 缺少 `expires_at` 列时会自动迁移。
 - `MemoryManager` 支持 context manager 使用方式。
-- memory 写入失败时，raw feedback 会随同事务回滚。
+- memory insert、merge 或 conflict status update 失败时，raw feedback 会随同事务回滚。
 - 损坏的 JSON memory 字段和非法历史 timestamp 不会拖垮检索。
 - `examples/basic_usage.py` 被纳入 smoke test，避免示例失效。
-- `tests/fixtures/evaluation_cases.json` 提供小型离线评估集，防止检索质量回归。
+- `tests/fixtures/evaluation_cases.json` 提供离线评估集，防止检索质量回归。
+- `tests/fixtures/dialogue_scenarios.md` 提供 60 个高变体 IM 对话场景，用于后续大规模测试。
+- `tests/fixtures/dialogue_scenario_cases.json` 将部分对话场景拆成 `current_behavior` 和 `aspirational_quality` 两组机器可读 fixture。
+- `tests/test_security.py` 覆盖 SQL 注入风格字符串和 profile 泄漏防护。
+- `tests/test_performance.py` 覆盖 1000 条反馈的本地 workload smoke test。
+- `docs/REQUIREMENTS_TEST_MATRIX.md` 将题目要求映射到现有测试和后续测试计划。
 
-## API Keys
+## API Key
 
 当前 MVP 不调用 OpenAI API，不需要真实 key。
 
@@ -209,7 +215,7 @@ python3 -m pytest
 
 仓库也包含 `mock_embed()` / `cosine_similarity()` 作为 embedding 接口预留。它们是本地 deterministic mock，不代表真实语义向量，用于展示未来如何接入 hybrid retrieval。
 
-## Strategy Notes
+## 策略说明
 
 这个实现借鉴了 agent memory 系统里的几个思想，但保持本地轻量：
 
@@ -219,7 +225,7 @@ python3 -m pytest
 - `hit_count` 让重复出现的反馈更稳定，而不是不断新增重复 memory。
 - 保存 raw feedback 和 derived memory 两层数据，方便以后重新抽取或审计。
 
-## Future Work
+## 后续扩展
 
 可以继续扩展，但不放进第一版核心 scope：
 
