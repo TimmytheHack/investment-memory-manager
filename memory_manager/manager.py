@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 from typing import Dict, List, Optional, Union
 
-from .extractor import extract_memory, preference_direction, token_overlap
+from .extractor import extract_memories, preference_direction, token_overlap
 from .models import MEMORY_LONG_TERM_PREFERENCE, MEMORY_STATUS_SUPERSEDED, Memory
 from .retrieval import rank_memories
 from .storage import SQLiteStorage
@@ -35,18 +35,21 @@ class MemoryManager:
         with self.storage.transaction():
             self.storage.save_feedback(message)
 
-            memory_data = extract_memory(message)
-            if memory_data is None:
+            memory_items = extract_memories(message)
+            if not memory_items:
                 return []
 
-            self._supersede_conflicting_preferences(memory_data)
-            duplicate = self._find_duplicate(memory_data)
-            if duplicate is not None:
-                memory = self.storage.merge_memory(duplicate, memory_data)
-            else:
-                memory = self.storage.insert_memory(memory_data)
+            changed = []
+            for memory_data in memory_items:
+                self._supersede_conflicting_preferences(memory_data)
+                duplicate = self._find_duplicate(memory_data)
+                if duplicate is not None:
+                    memory = self.storage.merge_memory(duplicate, memory_data)
+                else:
+                    memory = self.storage.insert_memory(memory_data)
+                changed.append(memory.to_dict())
 
-        return [memory.to_dict()]
+        return changed
 
     def get_context(self, profile_id: str, query: str, limit: int = 5) -> List[Dict[str, object]]:
         if limit <= 0:

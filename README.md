@@ -181,6 +181,7 @@ python3 -m pytest
 - `get_context(limit=2)` 最多返回 2 条。
 - 空 query、无关 query 和 `limit <= 0` 返回空结果。
 - 未分类反馈会保存 raw feedback，但不会生成 memory。
+- 一句混合反馈可以抽取多条 memory，例如“可以推进，但太早期先别看”会同时产生项目推进和长期偏好。
 - 方向相反的长期偏好会把旧 memory 标记为 `superseded`。
 - content 轻度归一化和投资语境关键词别名，例如 `出海 -> 海外`、`种子轮/pre-seed -> 早期`、`GTM 弱 -> 商业化太弱`。
 - 非 mapping 输入、缺失字段、非字符串字段、非法时间和超长 message 会被拒绝。

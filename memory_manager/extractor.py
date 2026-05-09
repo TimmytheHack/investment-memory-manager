@@ -10,7 +10,7 @@ from .models import (
 
 
 ACTION_PATTERNS = ["可以推进", "继续看", "值得跟", "值得关注", "follow", "跟进"]
-NEGATIVE_PREFERENCE_PATTERNS = ["少推", "少推荐", "不要", "少看", "降低关注"]
+NEGATIVE_PREFERENCE_PATTERNS = ["少推", "少推荐", "不要", "少看", "别看", "先别看", "降低关注"]
 POSITIVE_PREFERENCE_PATTERNS = ["多推", "多推荐", "更关注", "多关注", "多看", "可以多看"]
 PREFERENCE_PATTERNS = ["以后", "偏好"] + NEGATIVE_PREFERENCE_PATTERNS + POSITIVE_PREFERENCE_PATTERNS
 NEGATIVE_PATTERNS = [
@@ -56,6 +56,8 @@ KEYWORD_VOCAB = [
     "少推",
     "少推荐",
     "少看",
+    "别看",
+    "先别看",
     "多推",
     "多推荐",
     "多看",
@@ -182,7 +184,34 @@ def importance_for(memory_type: str) -> float:
 
 
 def extract_memory(message: Dict[str, str]) -> Optional[Dict[str, object]]:
+    memories = extract_memories(message)
+    if not memories:
+        return None
+    return memories[0]
+
+
+def extract_memories(message: Dict[str, str]) -> List[Dict[str, object]]:
     text = message["message"].strip()
+    memories = []
+
+    for segment in split_feedback_segments(text):
+        memory = build_memory(message, segment)
+        if memory is not None:
+            memories.append(memory)
+
+    return memories
+
+
+def split_feedback_segments(text: str) -> List[str]:
+    segments = [
+        segment.strip()
+        for segment in re.split(r"[。；;\n]|(?:，|,)?\s*(?:但是|但|不过)\s*", text)
+        if segment.strip()
+    ]
+    return segments or [text.strip()]
+
+
+def build_memory(message: Dict[str, str], text: str) -> Optional[Dict[str, object]]:
     memory_type = classify_memory(text)
     if memory_type is None:
         return None

@@ -2,6 +2,7 @@ import pytest
 
 from memory_manager import (
     MEMORY_LONG_TERM_PREFERENCE,
+    MEMORY_PROJECT_ACTION,
     MEMORY_PROJECT_NEGATIVE_FEEDBACK,
     MemoryManager,
 )
@@ -77,6 +78,20 @@ def test_keyword_aliases_support_investment_terms():
     assert {"海外", "早期", "security"}.issubset(set(changed[0]["keywords"]))
     assert context
     assert context[0]["id"] == changed[0]["id"]
+
+
+def test_mixed_feedback_extracts_multiple_memories():
+    manager = MemoryManager()
+
+    changed = manager.add_feedback(make_message("ai_security", "A项目可以推进，但太早期先别看"))
+
+    assert len(changed) == 2
+    assert {memory["type"] for memory in changed} == {
+        MEMORY_PROJECT_ACTION,
+        MEMORY_LONG_TERM_PREFERENCE,
+    }
+    assert manager.get_context("ai_security", "A项目推进")[0]["type"] == MEMORY_PROJECT_ACTION
+    assert manager.get_context("ai_security", "早期项目")[0]["type"] == MEMORY_LONG_TERM_PREFERENCE
 
 
 def test_duplicate_feedback_merge():
