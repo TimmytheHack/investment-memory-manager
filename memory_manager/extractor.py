@@ -10,7 +10,9 @@ from .models import (
 
 
 ACTION_PATTERNS = ["可以推进", "继续看", "值得跟", "值得关注", "follow", "跟进"]
-PREFERENCE_PATTERNS = ["以后", "少推", "多推", "偏好", "不要", "更关注", "少推荐", "多推荐"]
+NEGATIVE_PREFERENCE_PATTERNS = ["少推", "少推荐", "不要", "少看", "降低关注"]
+POSITIVE_PREFERENCE_PATTERNS = ["多推", "多推荐", "更关注", "多看", "可以多看"]
+PREFERENCE_PATTERNS = ["以后", "偏好"] + NEGATIVE_PREFERENCE_PATTERNS + POSITIVE_PREFERENCE_PATTERNS
 NEGATIVE_PATTERNS = ["太弱", "不行", "商业化弱", "商业化太弱", "团队弱", "看过", "不推荐", "不值得"]
 
 KEYWORD_VOCAB = [
@@ -32,10 +34,14 @@ KEYWORD_VOCAB = [
     "跟进",
     "少推",
     "少推荐",
+    "少看",
     "多推",
     "多推荐",
+    "多看",
+    "可以多看",
     "不要",
     "更关注",
+    "降低关注",
     "偏好",
     "看过",
     "太弱",
@@ -93,6 +99,15 @@ def classify_memory(text: str) -> Optional[str]:
         return MEMORY_PROJECT_NEGATIVE_FEEDBACK
     if any(pattern.lower() in lowered for pattern in ACTION_PATTERNS):
         return MEMORY_PROJECT_ACTION
+    return None
+
+
+def preference_direction(text: str) -> Optional[str]:
+    lowered = text.lower()
+    if any(pattern.lower() in lowered for pattern in NEGATIVE_PREFERENCE_PATTERNS):
+        return "negative"
+    if any(pattern.lower() in lowered for pattern in POSITIVE_PREFERENCE_PATTERNS):
+        return "positive"
     return None
 
 

@@ -86,6 +86,14 @@ raw feedback
 - `importance`
 - `hit_count`
 
+对长期偏好还支持一个简单冲突处理：
+
+- 新旧 memory 都是 `long_term_preference`
+- 关键词或实体有交集
+- 偏好方向相反，例如 `少推 / 不要` vs `多推 / 更关注 / 可以多看`
+
+命中时，旧 memory 会被标记为 `superseded`，后续 `get_context()` 默认只读取 active memory。
+
 ## Read Flow
 
 ```text
@@ -165,6 +173,7 @@ python3 -m pytest
 - `get_context(limit=2)` 最多返回 2 条。
 - 空 query、无关 query 和 `limit <= 0` 返回空结果。
 - 未分类反馈会保存 raw feedback，但不会生成 memory。
+- 方向相反的长期偏好会把旧 memory 标记为 `superseded`。
 - 非 mapping 输入、缺失字段、非字符串字段、非法时间和超长 message 会被拒绝。
 - SQLite 文件关闭后重新打开仍能读取 memory。
 - memory 写入失败时，raw feedback 会随同事务回滚。
@@ -185,7 +194,7 @@ python3 -m pytest
 
 - embedding retrieval：用向量相似度补充关键词检索。
 - LLM-based extraction：用 LLM 抽取更精细的实体、项目名和偏好条件。
-- conflict-aware update：识别“少推海外项目”和“可以多看海外 AI security”这类冲突偏好。
+- richer conflict handling：处理更复杂的多条件偏好冲突和局部覆盖。
 - memory decay / expiration：对过期市场信号降权或失效。
 - richer memory types：增加 `project_history`、`market_signal`、`temporary_state`。
 - IM / MongoDB integration：接真实消息流和长期数据库。

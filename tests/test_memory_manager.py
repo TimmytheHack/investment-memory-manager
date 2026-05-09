@@ -5,6 +5,7 @@ from memory_manager import (
     MEMORY_PROJECT_NEGATIVE_FEEDBACK,
     MemoryManager,
 )
+from memory_manager.models import MEMORY_STATUS_SUPERSEDED
 
 
 def make_message(profile_id, text, created_at="2026-05-09T10:00:00Z"):
@@ -108,6 +109,23 @@ def test_unknown_feedback_saved_without_memory():
     assert changed == []
     assert manager.storage.count_feedback() == 1
     assert manager.get_context("ai_security", "海外项目") == []
+
+
+def test_conflict_preference_supersedes_old_memory():
+    manager = MemoryManager()
+    old_memory = manager.add_feedback(make_message("ai_security", "以后少推海外 AI security 项目"))[0]
+    new_memory = manager.add_feedback(
+        make_message("ai_security", "以后可以多看海外 AI security", "2026-05-10T10:00:00Z")
+    )[0]
+
+    all_memories = manager.storage.list_memories("ai_security", status=None)
+    old_record = next(memory for memory in all_memories if memory.id == old_memory["id"])
+    context = manager.get_context("ai_security", "海外 AI security 项目")
+
+    assert old_record.status == MEMORY_STATUS_SUPERSEDED
+    assert len(context) == 1
+    assert context[0]["id"] == new_memory["id"]
+    assert "可以多看" in context[0]["content"]
 
 
 def test_missing_required_fields():

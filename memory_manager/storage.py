@@ -153,6 +153,19 @@ class SQLiteStorage:
         self._commit_if_needed()
         return self.get_memory(existing.id)
 
+    def update_memory_status(self, memory_id: str, status: str, updated_at: str) -> Memory:
+        self.conn.execute(
+            """
+            UPDATE memories
+            SET status = ?,
+                updated_at = ?
+            WHERE id = ?
+            """,
+            (status, updated_at, memory_id),
+        )
+        self._commit_if_needed()
+        return self.get_memory(memory_id)
+
     def get_memory(self, memory_id: str) -> Memory:
         row = self.conn.execute("SELECT * FROM memories WHERE id = ?", (memory_id,)).fetchone()
         if row is None:

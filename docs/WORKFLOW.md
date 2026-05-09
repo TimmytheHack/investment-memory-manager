@@ -51,11 +51,12 @@
 - 完成 P2 未分类反馈测试：raw feedback 会保存，但不会生成 memory。
 - 完成 P2 边界测试：`limit <= 0` 返回空结果。
 - 扩展测试到 16 个，使用 `.venv/bin/python -m pytest` 运行结果为 `16 passed in 0.04s`。
+- 完成 P2 简单冲突处理：方向相反且关键词/实体有交集的长期偏好会将旧 memory 标记为 `superseded`。
+- 补充 conflict preference 测试。
+- 扩展测试到 17 个，使用 `.venv/bin/python -m pytest` 运行结果为 `17 passed in 0.05s`。
 
 ## 待完成
 
-- P2：实现简单冲突处理，支持把旧偏好标记为 `superseded`。
-- P2：补充 conflict preference 测试。
 - P3：优化去重候选查询，先按 `profile_id + type` 在 SQL 层缩小候选。
 - P3：支持 context manager，例如 `with MemoryManager(...) as manager:`。
 - P3：补充一个持久化 SQLite 的示例脚本。
@@ -315,15 +316,15 @@ score =
 - `status` 字段。
 - `active` 和 `superseded` 常量。
 - `get_context()` 默认只读取 active memory。
+- 简单冲突规则：同为 `long_term_preference`、关键词或实体有交集、偏好方向相反时，旧 memory 标记为 `superseded`。
 
 当前未实现：
 
-- 冲突检测。
-- 新偏好覆盖旧偏好。
-- 旧 memory 自动标记 `superseded`。
-- conflict preference 测试。
+- 多条件冲突，例如“少推海外早期项目，但多看海外 growth 项目”。
+- 局部覆盖，例如只覆盖某个行业、地区或阶段。
+- LLM/embedding 辅助的语义冲突判断。
 
-建议下一版简单规则：
+当前简单规则：
 
 ```text
 当新旧 memory 都是 long_term_preference
@@ -347,7 +348,6 @@ score =
 
 建议补充：
 
-- `test_conflict_preference_supersedes_old_memory`
 - `test_same_text_different_profiles_not_merged`
 
 ## 工作原则
