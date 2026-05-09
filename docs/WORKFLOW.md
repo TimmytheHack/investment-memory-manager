@@ -45,9 +45,17 @@
 
 ## 待完成
 
-- 做最终代码自检，确认没有无关改动。
-- 可选：补充一个持久化 SQLite 的示例脚本。
-- 可选：补充 conflict preference 测试和轻量实现。
+- P1：补充输入校验，包括字段类型、timestamp 格式、message/profile_id/session_id 长度。
+- P1：把 raw feedback 保存和 memory insert/merge 放进同一个事务，避免部分写入。
+- P1：补充持久化 SQLite 测试，确认关闭后重新打开仍能读取 memory。
+- P2：给 `get_context()` 增加 `min_score` 或无关键词匹配 fallback 策略，减少无关 memory 进入 prompt。
+- P2：补充未分类反馈测试，确认 raw feedback 保存但不生成 memory。
+- P2：补充非法时间、缺失字段、空 query、limit <= 0 等边界测试。
+- P2：实现简单冲突处理，支持把旧偏好标记为 `superseded`。
+- P2：补充 conflict preference 测试。
+- P3：优化去重候选查询，先按 `profile_id + type` 在 SQL 层缩小候选。
+- P3：支持 context manager，例如 `with MemoryManager(...) as manager:`。
+- P3：补充一个持久化 SQLite 的示例脚本。
 
 ## 推荐 memory 类型
 
@@ -158,6 +166,193 @@ TYPE_WEIGHTS = {
 - 避免中文分词依赖：第一版使用固定词表和子串匹配，降低环境复杂度。
 - 保持三类核心 memory：不在 MVP 中扩展过多类型，避免实现发散。
 - 把复杂能力放到 Future Work：embedding、LLM extractor、冲突处理、过期衰减都作为后续增强。
+
+## 评估问题与补强计划
+
+### 字段抽取标准
+
+当前字段语义：
+
+- `source_message`：原始证据，必须忠实保存用户原话，不做改写。
+- `content`：可注入 prompt 的整理后记忆。当前 MVP 中基本等于原文，后续可以做轻度归一化。
+- `entities`：业务对象或概念，例如 `海外项目`、`早期项目`、`商业化`。
+- `keywords`：检索触发词，例如 `少推`、`早期`、`海外`、`项目`。
+
+后续缺口：
+
+- `content` 还没有做稳定归一化，例如把“以后少推太早期的海外项目”整理为“少推荐太早期的海外项目”。
+- `entities` 和 `keywords` 依赖固定词表，同义词覆盖有限。
+- 混合反馈目前只能抽一类 memory，不能从一句话里拆多条 memory。
+
+### Mock LLM 与 Embedding
+
+当前没有实现 mock LLM，也没有使用 embedding。
+
+当前实现选择：
+
+- 使用 rule-based extractor 作为 deterministic baseline。
+- 使用 keyword overlap 作为 lightweight retrieval baseline。
+
+这样做的理由：
+
+- 不依赖真实 API key。
+- 不需要下载模型。
+- 评审可以直接运行。
+- 行为可解释、可测试。
+
+后续缺口：
+
+- 如果需要演示 LLM 抽取接口，可以增加 `MockLLMExtractor`，但不要替代当前规则 baseline。
+- 如果 memory 数量增长或 query 表达更发散，可以在 retrieval 层增加 embedding score。
+- embedding 应作为关键词检索的补充，而不是第一版唯一检索依据。
+
+### 安全性缺口
+
+当前安全性较好：
+
+- SQL 使用参数绑定，没有明显 SQL injection 风险。
+- 没有 `eval`、`subprocess`、网络调用或真实 API key。
+- SQLite 是本地依赖，外部攻击面小。
+
+仍需补强：
+
+- `message`、`profile_id`、`session_id` 缺少类型校验。
+- `message` 缺少长度限制，可能导致本地数据库膨胀。
+- `created_at` 缺少 ISO timestamp 校验。
+- 如果未来把 `db_path` 暴露给外部用户，需要限制路径或由服务端配置。
+
+### 可靠性缺口
+
+当前可靠性对 MVP 足够，但还不是长期运行级别。
+
+已实现：
+
+- SQLite 本地持久化。
+- 原始反馈和结构化 memory 分表保存。
+- 重复 memory merge。
+- profile 隔离。
+
+仍需补强：
+
+- `save_feedback()` 和 memory insert/merge 没有放在同一个事务里，失败时可能产生半写入。
+- `get_context()` 遇到非法 timestamp 会抛异常。
+- 缺少 context manager 支持，调用方需要手动 `close()`。
+- 缺少数据库 JSON 字段损坏时的容错策略。
+
+### 鲁棒性缺口
+
+当前规则抽取稳定，但语义覆盖有限。
+
+已实现：
+
+- 三类核心 memory 的关键词分类。
+- 固定词表关键词和实体抽取。
+- normalized content 去重。
+- keyword Jaccard overlap 去重。
+
+仍需补强：
+
+- 双重否定会误判，例如“不要不推荐”。
+- 混合反馈会丢信息，例如“海外项目可以推进，但太早期先别看”。
+- 同义词覆盖不足，例如“出海”“种子轮”“GTM 弱”“go-to-market 弱”。
+- 分类优先级固定，偏好词优先于负反馈词，可能覆盖更重要的负反馈。
+
+### 检索质量缺口
+
+当前检索逻辑：
+
+```text
+score =
+  keyword_overlap * 2.0
+  + type_weight
+  + importance
+  + recency_score
+  + hit_count_bonus
+```
+
+已实现：
+
+- profile-scoped candidate selection。
+- active-only memory retrieval。
+- score 可解释。
+- limit 控制 prompt 长度。
+
+仍需补强：
+
+- 无关键词匹配时，memory 仍可能因为 type、importance、recency 得到正分。
+- 缺少 `min_score`，可能把弱相关 memory 放进 context。
+- 空 query 的行为需要明确。
+- 排序没有业务场景开关，例如推荐项目时优先偏好，评估公司时优先负反馈。
+
+### 记忆过期或降权
+
+当前已实现：
+
+- 基于 `updated_at` 的 `recency_score` 软降权。
+- 越新的 memory 分数越高，旧 memory 时间分数逐渐降低。
+
+当前未实现：
+
+- hard expiration。
+- TTL。
+- `expired` status。
+- 自动清理。
+- 不同 memory type 的不同过期策略。
+
+建议下一版：
+
+- 增加 `expires_at` 或 `ttl_days`。
+- 对 `market_signal` 使用较短 TTL。
+- 对 `long_term_preference` 不硬过期，只做慢速降权。
+- 对 `project_action` 根据项目周期设置中等 TTL。
+
+### 冲突反馈处理
+
+当前已预留：
+
+- `status` 字段。
+- `active` 和 `superseded` 常量。
+- `get_context()` 默认只读取 active memory。
+
+当前未实现：
+
+- 冲突检测。
+- 新偏好覆盖旧偏好。
+- 旧 memory 自动标记 `superseded`。
+- conflict preference 测试。
+
+建议下一版简单规则：
+
+```text
+当新旧 memory 都是 long_term_preference
+并且关键词或实体高度重合
+并且方向词相反：
+  少推 / 不要 / 降低关注
+  vs
+  多推 / 更关注 / 可以多看
+则把旧 memory 标记为 superseded。
+```
+
+### 测试缺口
+
+当前已有：
+
+- `test_profile_isolation`
+- `test_long_term_preference_retrieval`
+- `test_project_negative_feedback_retrieval`
+- `test_duplicate_feedback_merge`
+- `test_limit_context`
+
+建议补充：
+
+- `test_missing_required_fields`
+- `test_invalid_created_at`
+- `test_unknown_feedback_saved_without_memory`
+- `test_sqlite_persistence_after_reopen`
+- `test_unrelated_query_returns_empty_or_below_threshold`
+- `test_empty_query_behavior`
+- `test_conflict_preference_supersedes_old_memory`
+- `test_same_text_different_profiles_not_merged`
 
 ## 工作原则
 
