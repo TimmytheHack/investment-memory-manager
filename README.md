@@ -193,6 +193,7 @@ python3 -m pytest
 - `MemoryManager` 支持 context manager 使用方式。
 - memory 写入失败时，raw feedback 会随同事务回滚。
 - 损坏的 JSON memory 字段和非法历史 timestamp 不会拖垮检索。
+- `examples/basic_usage.py` 被纳入 smoke test，避免示例失效。
 
 ## API Keys
 

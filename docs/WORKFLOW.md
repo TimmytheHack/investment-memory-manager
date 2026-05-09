@@ -76,10 +76,11 @@
 - 完成 P2 记忆生命周期：新增 `expired` 状态、`expires_at` 字段和 `expire_memories(now)` 接口。
 - `project_action` 默认 90 天 hard TTL；长期偏好和项目负反馈默认不 hard expire。
 - 扩展测试到 28 个，使用 `.venv/bin/python -m pytest` 运行结果为 `28 passed in 0.07s`。
+- 完成 P2 端到端示例脚本测试：`examples/basic_usage.py` 被纳入 pytest smoke test。
+- 扩展测试到 29 个，使用 `.venv/bin/python -m pytest` 运行结果为 `29 passed in 0.11s`。
 
 ## 待完成
 
-- P2：补充端到端示例脚本测试。
 - P3：增加可选 CLI demo。
 - P3：增加 mock LLM extractor 接口演示，不调用真实 API。
 - P3：增加 embedding retrieval 接口预留或 mock，不引入真实模型依赖。
@@ -227,6 +228,7 @@ query keywords 与 memory keywords 没有交集
 - 记忆生命周期：`project_action` 支持 90 天 hard TTL；`expire_memories(now)` 将过期 memory 标记为 `expired`。
 - 冲突处理：长期偏好方向相反且关键词/实体有交集时，旧 memory 标记为 `superseded`。
 - 工程交付：README、项目结构文档、工作流文档、示例脚本和 19 个测试已覆盖核心行为。
+- 示例验证：`examples/basic_usage.py` 有 smoke test 覆盖。
 
 ### P1 安全与可靠性补强
 
