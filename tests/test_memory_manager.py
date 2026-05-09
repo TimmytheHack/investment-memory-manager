@@ -179,6 +179,17 @@ def test_context_mode_changes_type_priority():
     assert evaluation[0]["id"] == negative["id"]
 
 
+def test_recency_score_prefers_newer_equivalent_memory():
+    manager = MemoryManager()
+    older = manager.add_feedback(make_message("ai_security", "以后少推海外项目", "2026-01-01T00:00:00Z"))[0]
+    newer = manager.add_feedback(make_message("ai_security", "以后少推国内项目", "2026-05-01T00:00:00Z"))[0]
+
+    context = manager.get_context("ai_security", "项目")
+
+    assert [item["id"] for item in context] == [newer["id"], older["id"]]
+    assert context[0]["score"] > context[1]["score"]
+
+
 def test_project_action_expires_after_ttl():
     manager = MemoryManager()
     action = manager.add_feedback(make_message("ai_security", "A项目可以推进", "2026-01-01T00:00:00Z"))[0]
