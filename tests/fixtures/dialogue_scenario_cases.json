@@ -519,6 +519,51 @@
       ]
     }
   ],
+  "validation_behavior": [
+    {
+      "id": "SCN-036",
+      "title": "Invalid input candidate",
+      "profile_id": "ai/security",
+      "session_id": "discord_ai_security",
+      "message": "以后少推太早期海外项目",
+      "created_at": "2026-05-09T10:00:00Z",
+      "expected_error_match": "profile_id may only contain"
+    },
+    {
+      "id": "SCN-037",
+      "title": "Session ID noise",
+      "profile_id": "ai_security",
+      "session_id": "discord ai security",
+      "message": "A项目可以推进",
+      "created_at": "2026-05-09T10:00:00Z",
+      "expected_error_match": "session_id may only contain"
+    },
+    {
+      "id": "SCN-038",
+      "title": "Missing timestamp candidate",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security",
+      "message": "A项目可以推进",
+      "omit_fields": [
+        "created_at"
+      ],
+      "expected_error_match": "missing required message fields"
+    },
+    {
+      "id": "SCN-039",
+      "title": "Timezone variant",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "message": "以后少推太早期海外项目",
+      "accepted_created_at_values": [
+        "2026-05-09T10:00:00Z",
+        "2026-05-09T06:00:00-04:00",
+        "2026-05-09T10:00:00+00:00"
+      ],
+      "query": "海外早期项目",
+      "expected_top_type": "long_term_preference"
+    }
+  ],
   "aspirational_quality": [
     {
       "id": "SCN-001",

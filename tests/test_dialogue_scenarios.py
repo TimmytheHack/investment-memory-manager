@@ -101,3 +101,31 @@ def test_aspirational_dialogue_cases_are_documented():
         assert case["id"].startswith("SCN-")
         assert case["desired_memory_targets"]
         assert case["missing_capabilities"]
+
+
+@pytest.mark.parametrize(
+    "case",
+    load_dialogue_cases()["validation_behavior"],
+    ids=lambda case: case["id"],
+)
+def test_dialogue_validation_scenarios(case):
+    if "accepted_created_at_values" in case:
+        for created_at in case["accepted_created_at_values"]:
+            manager = MemoryManager()
+            manager.add_feedback(make_message(case, case["message"], created_at))
+
+            context = manager.get_context(case["profile_id"], case["query"])
+
+            assert context
+            assert context[0]["type"] == case["expected_top_type"]
+            manager.close()
+        return
+
+    message = make_message(case, case["message"], case.get("created_at", DEFAULT_CREATED_AT))
+    for field in case.get("omit_fields", []):
+        message.pop(field, None)
+
+    manager = MemoryManager()
+    with pytest.raises(ValueError, match=case["expected_error_match"]):
+        manager.add_feedback(message)
+    manager.close()
