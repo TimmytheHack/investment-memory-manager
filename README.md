@@ -157,6 +157,7 @@ print(context)
 ```bash
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m compileall memory_manager tests examples
 .venv/bin/python -m pytest
 ```
 

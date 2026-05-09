@@ -87,10 +87,12 @@
 - 扩展测试到 35 个，使用 `.venv/bin/python -m pytest` 运行结果为 `35 passed in 0.18s`。
 - 完成 P3 离线 evaluation set：用 JSON 固定 feedback/query/expected 组合，防止检索质量回归。
 - 扩展测试到 38 个，使用 `.venv/bin/python -m pytest` 运行结果为 `38 passed in 0.18s`。
+- 完成 P3 轻量 CI：GitHub Actions 使用 Python 3.12，运行 compileall 和 pytest。
+- 本地验证 CI 等价命令：`.venv/bin/python -m compileall memory_manager tests examples` 和 `.venv/bin/python -m pytest` 均通过。
 
 ## 待完成
 
-- P3：增加 lint/type check/CI 配置。
+- 可选：增加 ruff/mypy 等静态检查，但需要权衡依赖复杂度。
 
 ## 推荐 memory 类型
 
