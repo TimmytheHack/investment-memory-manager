@@ -91,6 +91,8 @@
 - 本地验证 CI 等价命令：`.venv/bin/python -m compileall memory_manager tests examples` 和 `.venv/bin/python -m pytest` 均通过。
 - 完善 `pyproject.toml`：增加 build-system、README 元信息、空 runtime dependencies、`dev` optional dependency 和 setuptools package discovery。
 - 再次验证 `.venv/bin/python -m compileall memory_manager tests examples` 和 `.venv/bin/python -m pytest`，结果为 `38 passed in 0.20s`。
+- 完成轻量结构重构：拆出 `validation.py`、`rules.py`、`normalization.py`、`conflicts.py`、`lifecycle.py`，保持外部 API 不变。
+- 重构后运行 `.venv/bin/python -m pytest`，结果为 `38 passed in 0.19s`。
 
 ## 待完成
 

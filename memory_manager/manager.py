@@ -1,11 +1,13 @@
 from pathlib import Path
 from typing import Dict, List, Optional, Union
 
-from .extractor import extract_memories, preference_direction, token_overlap
-from .models import MEMORY_LONG_TERM_PREFERENCE, MEMORY_STATUS_SUPERSEDED, Memory
+from .conflicts import supersede_conflicting_preferences
+from .extractor import extract_memories, token_overlap
+from .lifecycle import expire_memories
+from .models import Memory
 from .retrieval import rank_memories
 from .storage import SQLiteStorage
-from .validation import validate_message, validate_timestamp
+from .validation import validate_message
 
 
 class MemoryManager:
@@ -33,7 +35,7 @@ class MemoryManager:
 
             changed = []
             for memory_data in memory_items:
-                self._supersede_conflicting_preferences(memory_data)
+                supersede_conflicting_preferences(self.storage, memory_data)
                 duplicate = self._find_duplicate(memory_data)
                 if duplicate is not None:
                     memory = self.storage.merge_memory(duplicate, memory_data)
@@ -61,8 +63,7 @@ class MemoryManager:
         return rank_memories(candidates, query, limit, mode=mode)
 
     def expire_memories(self, now: str) -> int:
-        validate_timestamp(now)
-        return self.storage.expire_memories(now)
+        return expire_memories(self.storage, now)
 
     def _find_duplicate(self, memory_data: Dict[str, object]) -> Optional[Memory]:
         candidates = self.storage.list_memories(
@@ -79,50 +80,3 @@ class MemoryManager:
             if token_overlap(candidate.keywords, incoming_keywords) >= 0.8:
                 return candidate
         return None
-
-    def _supersede_conflicting_preferences(self, memory_data: Dict[str, object]) -> None:
-        if memory_data["type"] != MEMORY_LONG_TERM_PREFERENCE:
-            return
-
-        incoming_direction = preference_direction(str(memory_data["content"]))
-        if incoming_direction is None:
-            return
-
-        incoming_terms = self._conflict_terms(memory_data)
-        if not incoming_terms:
-            return
-
-        for candidate in self.storage.list_memories(
-            str(memory_data["profile_id"]),
-            memory_type=MEMORY_LONG_TERM_PREFERENCE,
-        ):
-            existing_direction = preference_direction(candidate.content)
-            if existing_direction is None or existing_direction == incoming_direction:
-                continue
-
-            if incoming_terms & self._conflict_terms(candidate.to_dict()):
-                self.storage.update_memory_status(
-                    candidate.id,
-                    MEMORY_STATUS_SUPERSEDED,
-                    str(memory_data["updated_at"]),
-                )
-
-    def _conflict_terms(self, memory_data: Dict[str, object]) -> set[str]:
-        ignored = {
-            "少推",
-            "少推荐",
-            "少看",
-            "不要",
-            "降低关注",
-            "多推",
-            "多推荐",
-            "多看",
-            "可以多看",
-            "更关注",
-            "偏好",
-            "项目",
-            "公司",
-        }
-        keywords = {str(keyword) for keyword in memory_data.get("keywords", [])}
-        entities = {str(entity).lower() for entity in memory_data.get("entities", [])}
-        return {keyword for keyword in keywords if keyword not in ignored} | entities

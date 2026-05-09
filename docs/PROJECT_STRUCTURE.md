@@ -11,7 +11,12 @@ investment-memory-manager/
 │   ├── models.py
 │   ├── storage.py
 │   ├── extractor.py
+│   ├── rules.py
+│   ├── normalization.py
 │   ├── retrieval.py
+│   ├── validation.py
+│   ├── conflicts.py
+│   ├── lifecycle.py
 │   ├── mock_llm.py
 │   ├── embeddings.py
 │   └── demo.py
@@ -76,8 +81,13 @@ investment-memory-manager/
 - `memory_manager/manager.py`：对外主类，组合 storage、extractor、retrieval。
 - `memory_manager/models.py`：memory type 常量、数据模型、序列化辅助函数。
 - `memory_manager/storage.py`：SQLite 初始化、raw feedback 保存、memory CRUD、去重查询。
-- `memory_manager/extractor.py`：规则分类、content/keywords/entities 抽取、文本 normalize。
+- `memory_manager/extractor.py`：反馈分段、分类调用、memory 数据抽取。
+- `memory_manager/rules.py`：规则词表、关键词 alias、实体词表。
+- `memory_manager/normalization.py`：content 归一化和文本 normalize。
 - `memory_manager/retrieval.py`：query 关键词抽取、候选 memory 打分、排序。
+- `memory_manager/validation.py`：输入字段、标识符和 timestamp 校验。
+- `memory_manager/conflicts.py`：长期偏好冲突检测和 supersede 处理。
+- `memory_manager/lifecycle.py`：memory 过期入口。
 - `memory_manager/mock_llm.py`：不调用外部 API 的 mock LLM extractor 接口演示。
 - `memory_manager/embeddings.py`：不调用外部模型的 deterministic mock embedding 接口。
 - `memory_manager/demo.py`：包级 CLI demo，可用 `python -m memory_manager.demo` 运行。
