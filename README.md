@@ -204,6 +204,8 @@ python3 -m pytest
 
 仓库包含 `MockLLMExtractor` 作为接口演示，它不调用外部 API，内部仍使用确定性规则抽取，方便测试保持本地可运行。
 
+仓库也包含 `mock_embed()` / `cosine_similarity()` 作为 embedding 接口预留。它们是本地 deterministic mock，不代表真实语义向量，用于展示未来如何接入 hybrid retrieval。
+
 ## Strategy Notes
 
 这个实现借鉴了 agent memory 系统里的几个思想，但保持本地轻量：

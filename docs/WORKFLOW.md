@@ -83,10 +83,11 @@
 - 扩展测试到 30 个，使用 `.venv/bin/python -m pytest` 运行结果为 `30 passed in 0.16s`。
 - 完成 P3 mock LLM extractor 接口演示：`MockLLMExtractor` 不调用外部 API，内部委托确定性规则抽取。
 - 扩展测试到 31 个，使用 `.venv/bin/python -m pytest` 运行结果为 `31 passed in 0.19s`。
+- 完成 P3 embedding retrieval 接口预留：`mock_embed()` 和 `cosine_similarity()` 不调用外部模型。
+- 扩展测试到 35 个，使用 `.venv/bin/python -m pytest` 运行结果为 `35 passed in 0.18s`。
 
 ## 待完成
 
-- P3：增加 embedding retrieval 接口预留或 mock，不引入真实模型依赖。
 - P3：增加离线 evaluation set。
 - P3：增加 lint/type check/CI 配置。
 
@@ -269,7 +270,7 @@ query keywords 与 memory keywords 没有交集
 
 - Mock LLM extractor：定义接口和 mock 实现，不调用真实 OpenAI API，不需要 key。
 - 真实 LLM 接入方式：只从 `OPENAI_API_KEY` 环境变量读取；测试必须 mock；README 明确不要提交真实 key。
-- Embedding 接口预留：可在 memory 表增加 embedding 字段或单独表，但第一版不引入真实模型。
+- Embedding 接口预留：已提供本地 deterministic mock；未来可在 memory 表增加 embedding 字段或单独表，但第一版不引入真实模型。
 - Hybrid retrieval：关键词过滤作为第一层，embedding similarity 作为补充分数。
 
 ### 不建议现在做
