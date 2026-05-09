@@ -93,6 +93,19 @@
 - 再次验证 `.venv/bin/python -m compileall memory_manager tests examples` 和 `.venv/bin/python -m pytest`，结果为 `38 passed in 0.20s`。
 - 完成轻量结构重构：拆出 `validation.py`、`rules.py`、`normalization.py`、`conflicts.py`、`lifecycle.py`，保持外部 API 不变。
 - 重构后运行 `.venv/bin/python -m pytest`，结果为 `38 passed in 0.19s`。
+- 完成大规模测试语料准备：新增 `tests/fixtures/dialogue_scenarios.md`，包含 60 个高变体 IM 对话场景。
+- 完成机器可读对话测试夹具：新增 `tests/fixtures/dialogue_scenario_cases.json`，分为 `current_behavior` 和 `aspirational_quality`。
+- 完成需求到测试矩阵：新增 `docs/REQUIREMENTS_TEST_MATRIX.md`，将 `Problem.md` 要求映射到现有测试、场景 ID 和后续测试工作。
+- 完成 current behavior 对话场景批量测试：新增 `tests/test_dialogue_scenarios.py`，把当前可稳定支持的对话场景纳入 pytest。
+- 完成 P1 输入校验场景测试：覆盖非法 `profile_id`、非法 `session_id`、缺失 `created_at` 和多种 timezone timestamp。
+- 完成 P1 profile 隔离场景测试：使用重叠关键词验证不同 profile 不串 memory。
+- 完成 P1 事务失败路径补强：覆盖 insert、merge 和 conflict status update 失败时 raw feedback 与 memory 回滚。
+- 完成 P2 冲突和去重边界测试：覆盖不同地区偏好不误合并、同方向偏好不 supersede、不同 profile 冲突不互相影响。
+- 完成 P2 recency 排序测试：在类型、重要度和关键词命中接近时，新 memory 排在旧 memory 前。
+- 完成 SQLite 旧 schema 迁移测试：验证缺少 `expires_at` 列的旧数据库打开后可自动补列并继续写入读取。
+- 扩展离线 evaluation set 到 12 个 case，并支持可选 `mode` 字段。
+- 完成 P4 安全和 workload smoke test：注册 `security` / `slow` pytest markers，新增 SQL 注入风格字符串测试和 1000 条反馈 workload smoke test。
+- 当前全量测试为 84 个，使用 `.venv/bin/python -m pytest` 运行结果为 `84 passed in 0.30s`。
 
 ## 待完成
 
