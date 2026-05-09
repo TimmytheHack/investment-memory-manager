@@ -71,10 +71,11 @@
 - 完成 P2 一句反馈抽取多条 memory：按转折词/分隔符拆分反馈片段，分别分类和写入。
 - 发现并补充词表缺口：`别看` / `先别看` 归为负向偏好。
 - 扩展测试到 25 个，使用 `.venv/bin/python -m pytest` 运行结果为 `25 passed in 0.05s`。
+- 完成 P2 业务场景检索模式：`recommendation` 提升长期偏好，`evaluation` 提升项目负反馈。
+- 扩展测试到 26 个，使用 `.venv/bin/python -m pytest` 运行结果为 `26 passed in 0.04s`。
 
 ## 待完成
 
-- P2：增加业务场景感知检索，例如推荐项目和评估公司使用不同 type weight。
 - P2：增加 hard expiration / TTL / expired status。
 - P2：补充端到端示例脚本测试。
 - P3：增加可选 CLI demo。
@@ -220,6 +221,7 @@ query keywords 与 memory keywords 没有交集
 - 抽取质量：`content` 做轻度归一化，`source_message` 保留原文；投资语境同义词会展开为可检索关键词。
 - 多记忆抽取：一句混合反馈可以拆成多个片段并产出多条 memory。
 - 检索质量：按 profile 隔离；只读取 active memory；空 query、无关键词 query、无关键词交集时返回空；返回 `score` 和 `matched_keywords`。
+- 场景排序：`get_context()` 支持 `mode="recommendation"` 和 `mode="evaluation"` 调整类型权重。
 - 冲突处理：长期偏好方向相反且关键词/实体有交集时，旧 memory 标记为 `superseded`。
 - 工程交付：README、项目结构文档、工作流文档、示例脚本和 19 个测试已覆盖核心行为。
 
@@ -231,7 +233,6 @@ query keywords 与 memory keywords 没有交集
 ### P2 抽取与检索质量补强
 
 - 分类优先级调整：当一句话同时包含偏好和负反馈时，考虑返回多条 memory，而不是只按固定优先级选一类。
-- 业务场景检索模式：推荐项目时提高 `long_term_preference` 权重；评估公司时提高 `project_negative_feedback` 权重。
 - `min_score` 参数：当前使用关键词交集硬过滤；后续可以允许调用方设置更细粒度阈值。
 - memory type 扩展：增加 `project_history`、`market_signal`、`temporary_state`，但要配套 TTL 和测试。
 

@@ -51,7 +51,13 @@ class MemoryManager:
 
         return changed
 
-    def get_context(self, profile_id: str, query: str, limit: int = 5) -> List[Dict[str, object]]:
+    def get_context(
+        self,
+        profile_id: str,
+        query: str,
+        limit: int = 5,
+        mode: str = "default",
+    ) -> List[Dict[str, object]]:
         if limit <= 0:
             return []
         if not isinstance(profile_id, str) or not profile_id.strip():
@@ -60,7 +66,7 @@ class MemoryManager:
             return []
 
         candidates = self.storage.list_memories(profile_id)
-        return rank_memories(candidates, query, limit)
+        return rank_memories(candidates, query, limit, mode=mode)
 
     def _find_duplicate(self, memory_data: Dict[str, object]) -> Optional[Memory]:
         candidates = self.storage.list_memories(

@@ -120,6 +120,18 @@ def test_limit_context():
     assert len(context) == 2
 
 
+def test_context_mode_changes_type_priority():
+    manager = MemoryManager()
+    preference = manager.add_feedback(make_message("ai_security", "以后少推海外项目"))[0]
+    negative = manager.add_feedback(make_message("ai_security", "海外项目之前看过，商业化太弱"))[0]
+
+    recommendation = manager.get_context("ai_security", "海外项目 商业化", mode="recommendation")
+    evaluation = manager.get_context("ai_security", "海外项目 商业化", mode="evaluation")
+
+    assert recommendation[0]["id"] == preference["id"]
+    assert evaluation[0]["id"] == negative["id"]
+
+
 def test_empty_query_returns_empty_context():
     manager = MemoryManager()
     manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))
