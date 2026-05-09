@@ -1,19 +1,11 @@
-from collections.abc import Mapping
-from datetime import datetime
 from pathlib import Path
-import re
 from typing import Dict, List, Optional, Union
 
 from .extractor import extract_memories, preference_direction, token_overlap
 from .models import MEMORY_LONG_TERM_PREFERENCE, MEMORY_STATUS_SUPERSEDED, Memory
 from .retrieval import rank_memories
 from .storage import SQLiteStorage
-
-
-MAX_PROFILE_ID_LENGTH = 128
-MAX_SESSION_ID_LENGTH = 128
-MAX_MESSAGE_LENGTH = 4000
-IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
+from .validation import validate_message, validate_timestamp
 
 
 class MemoryManager:
@@ -30,7 +22,7 @@ class MemoryManager:
         self.close()
 
     def add_feedback(self, message: Dict[str, str]) -> List[Dict[str, object]]:
-        self._validate_message(message)
+        validate_message(message)
 
         with self.storage.transaction():
             self.storage.save_feedback(message)
@@ -69,7 +61,7 @@ class MemoryManager:
         return rank_memories(candidates, query, limit, mode=mode)
 
     def expire_memories(self, now: str) -> int:
-        self._validate_timestamp(now)
+        validate_timestamp(now)
         return self.storage.expire_memories(now)
 
     def _find_duplicate(self, memory_data: Dict[str, object]) -> Optional[Memory]:
@@ -134,49 +126,3 @@ class MemoryManager:
         keywords = {str(keyword) for keyword in memory_data.get("keywords", [])}
         entities = {str(entity).lower() for entity in memory_data.get("entities", [])}
         return {keyword for keyword in keywords if keyword not in ignored} | entities
-
-    def _validate_message(self, message: Mapping[str, object]) -> None:
-        if not isinstance(message, Mapping):
-            raise ValueError("message must be a mapping")
-
-        required = ["profile_id", "message", "created_at"]
-        missing = [key for key in required if not message.get(key)]
-        if missing:
-            joined = ", ".join(missing)
-            raise ValueError(f"missing required message fields: {joined}")
-
-        self._validate_text_field(message, "profile_id", MAX_PROFILE_ID_LENGTH)
-        self._validate_identifier(str(message["profile_id"]), "profile_id")
-        self._validate_text_field(message, "message", MAX_MESSAGE_LENGTH)
-        self._validate_text_field(message, "created_at", 64)
-
-        if "session_id" in message and message["session_id"] is not None:
-            self._validate_text_field(message, "session_id", MAX_SESSION_ID_LENGTH)
-            self._validate_identifier(str(message["session_id"]), "session_id")
-
-        self._validate_timestamp(str(message["created_at"]))
-
-    def _validate_text_field(
-        self,
-        message: Mapping[str, object],
-        field: str,
-        max_length: int,
-    ) -> None:
-        value = message[field]
-        if not isinstance(value, str):
-            raise ValueError(f"{field} must be a string")
-        if not value.strip():
-            raise ValueError(f"{field} must not be empty")
-        if len(value) > max_length:
-            raise ValueError(f"{field} exceeds max length {max_length}")
-
-    def _validate_identifier(self, value: str, field: str) -> None:
-        if not IDENTIFIER_PATTERN.fullmatch(value):
-            raise ValueError(f"{field} may only contain letters, numbers, underscores, and hyphens")
-
-    def _validate_timestamp(self, value: str) -> None:
-        normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
-        try:
-            datetime.fromisoformat(normalized)
-        except ValueError as exc:
-            raise ValueError("created_at must be an ISO 8601 timestamp") from exc
