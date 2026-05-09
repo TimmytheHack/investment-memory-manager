@@ -110,6 +110,52 @@ def test_duplicate_feedback_merge():
     assert context[0]["updated_at"] == "2026-05-10T10:00:00Z"
 
 
+def test_similar_preferences_with_different_regions_do_not_merge():
+    manager = MemoryManager()
+    overseas = manager.add_feedback(make_message("ai_security", "以后少推海外 seed security"))[0]
+    domestic = manager.add_feedback(
+        make_message("ai_security", "以后少推国内 seed security", "2026-05-10T10:00:00Z")
+    )[0]
+
+    overseas_context = manager.get_context("ai_security", "海外 seed security")
+    domestic_context = manager.get_context("ai_security", "国内 seed security")
+    active_memories = manager.storage.list_memories("ai_security")
+
+    assert overseas["id"] != domestic["id"]
+    assert len(active_memories) == 2
+    assert overseas_context[0]["id"] == overseas["id"]
+    assert domestic_context[0]["id"] == domestic["id"]
+
+
+def test_same_direction_preferences_do_not_supersede_each_other():
+    manager = MemoryManager()
+    first = manager.add_feedback(make_message("ai_security", "以后少推海外早期项目"))[0]
+    second = manager.add_feedback(
+        make_message("ai_security", "以后少推国内早期项目", "2026-05-10T10:00:00Z")
+    )[0]
+
+    all_memories = manager.storage.list_memories("ai_security", status=None)
+
+    assert {memory.id for memory in all_memories} == {first["id"], second["id"]}
+    assert all(memory.status == MEMORY_STATUS_ACTIVE for memory in all_memories)
+
+
+def test_conflicting_preferences_in_different_profiles_do_not_supersede():
+    manager = MemoryManager()
+    ai_memory = manager.add_feedback(make_message("ai_security", "以后少推海外 AI security 项目"))[0]
+    robotics_memory = manager.add_feedback(
+        make_message("robotics", "以后可以多看海外 AI security", "2026-05-10T10:00:00Z")
+    )[0]
+
+    ai_memories = manager.storage.list_memories("ai_security", status=None)
+    robotics_memories = manager.storage.list_memories("robotics", status=None)
+
+    assert ai_memories[0].id == ai_memory["id"]
+    assert robotics_memories[0].id == robotics_memory["id"]
+    assert ai_memories[0].status == MEMORY_STATUS_ACTIVE
+    assert robotics_memories[0].status == MEMORY_STATUS_ACTIVE
+
+
 def test_limit_context():
     manager = MemoryManager()
     manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))
