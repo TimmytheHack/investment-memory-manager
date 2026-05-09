@@ -58,10 +58,12 @@
 - 完成 P3 context manager 支持：可以使用 `with MemoryManager(...) as manager:`。
 - 补充同文本不同 profile 不合并测试。
 - 扩展测试到 19 个，使用 `.venv/bin/python -m pytest` 运行结果为 `19 passed in 0.06s`。
+- 新增 `examples/basic_usage.py`，用于演示写入反馈、简单冲突处理和读取 context。
+- 使用 `.venv/bin/python examples/basic_usage.py` 验证示例脚本可运行。
 
 ## 待完成
 
-- P3：补充一个持久化 SQLite 的示例脚本。
+- 可选：增加更完整的 CLI demo。
 
 ## 推荐 memory 类型
 

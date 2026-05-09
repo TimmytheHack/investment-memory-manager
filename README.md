@@ -157,6 +157,12 @@ python3.12 -m venv .venv
 .venv/bin/python -m pytest
 ```
 
+## Run Example
+
+```bash
+.venv/bin/python examples/basic_usage.py
+```
+
 如果不需要虚拟环境，也可以直接运行：
 
 ```bash

@@ -14,6 +14,8 @@ investment-memory-manager/
 │   └── retrieval.py
 ├── tests/
 │   └── test_memory_manager.py
+├── examples/
+│   └── basic_usage.py
 ├── docs/
 │   ├── PROJECT_STRUCTURE.md
 │   └── WORKFLOW.md
@@ -31,6 +33,7 @@ investment-memory-manager/
 - `README.md` 已补全项目目标、设计选择、流程、示例、测试方式和未来工作。
 - `memory_manager/` 是核心包。
 - `tests/` 包含 pytest 测试。
+- `examples/` 包含最小可运行示例。
 - `docs/` 保存中文过程记录。
 
 ## 目标结构
@@ -46,6 +49,8 @@ investment-memory-manager/
 │   └── retrieval.py
 ├── tests/
 │   └── test_memory_manager.py
+├── examples/
+│   └── basic_usage.py
 ├── docs/
 │   ├── PROJECT_STRUCTURE.md
 │   └── WORKFLOW.md
@@ -66,6 +71,7 @@ investment-memory-manager/
 - `memory_manager/extractor.py`：规则分类、content/keywords/entities 抽取、文本 normalize。
 - `memory_manager/retrieval.py`：query 关键词抽取、候选 memory 打分、排序。
 - `tests/test_memory_manager.py`：核心行为测试。
+- `examples/basic_usage.py`：演示写入反馈、冲突处理和读取上下文。
 - `README.md`：项目目标、设计选择、运行方式、测试方式、未来工作。
 - `requirements.txt`：最小依赖，优先只放测试依赖，例如 `pytest`。
 - `pyproject.toml`：项目元信息和 pytest 配置。
