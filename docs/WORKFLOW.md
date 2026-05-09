@@ -60,10 +60,23 @@
 - 扩展测试到 19 个，使用 `.venv/bin/python -m pytest` 运行结果为 `19 passed in 0.06s`。
 - 新增 `examples/basic_usage.py`，用于演示写入反馈、简单冲突处理和读取 context。
 - 使用 `.venv/bin/python examples/basic_usage.py` 验证示例脚本可运行。
+- 补强 `.gitignore`：忽略 `.env` 和 `.env.*`，保留 `.env.example` 可提交，降低 API key 误提交风险。
 
 ## 待完成
 
-- 可选：增加更完整的 CLI demo。
+- P1：增强 `profile_id` / `session_id` 字符集约束。
+- P1：增强异常数据容错，包括 retrieval timestamp fallback 和 JSON decode fallback。
+- P2：实现 content 轻度归一化。
+- P2：扩展同义词与领域词表。
+- P2：支持一句反馈抽取多条 memory。
+- P2：增加业务场景感知检索，例如推荐项目和评估公司使用不同 type weight。
+- P2：增加 hard expiration / TTL / expired status。
+- P2：补充端到端示例脚本测试。
+- P3：增加可选 CLI demo。
+- P3：增加 mock LLM extractor 接口演示，不调用真实 API。
+- P3：增加 embedding retrieval 接口预留或 mock，不引入真实模型依赖。
+- P3：增加离线 evaluation set。
+- P3：增加 lint/type check/CI 配置。
 
 ## 推荐 memory 类型
 
@@ -105,11 +118,14 @@
 ```text
 message
 -> validate input
+-> start transaction
 -> save raw feedback
 -> classify memory type
 -> extract content, keywords, entities
+-> supersede conflicting long-term preference when applicable
 -> find duplicate memory under same profile_id and type
 -> merge duplicate or insert new memory
+-> commit transaction
 -> return changed memories
 ```
 
@@ -117,25 +133,28 @@ message
 
 ```text
 profile_id + query
+-> return [] when limit <= 0, empty profile_id, or empty query
 -> load active memories under profile_id
 -> extract query keywords
+-> return [] when query has no known keywords
+-> drop candidates without keyword overlap
 -> score each candidate
 -> sort by score desc and updated_at desc
 -> return top-k context
 ```
 
-## 检索评分草案
+## 当前检索评分
 
 ```text
 score =
-  keyword_overlap
+  keyword_overlap * 2.0
   + type_weight
   + importance
-  + recency_score
-  - expired_penalty
+  + recency_score(updated_at)
+  + hit_count_bonus
 ```
 
-建议权重：
+当前类型权重：
 
 ```python
 TYPE_WEIGHTS = {
@@ -145,17 +164,28 @@ TYPE_WEIGHTS = {
 }
 ```
 
-## 测试清单
+当前检索还有一个硬过滤：
 
-- `test_profile_isolation`
-- `test_long_term_preference_retrieval`
-- `test_project_negative_feedback_retrieval`
-- `test_duplicate_feedback_merge`
-- `test_limit_context`
+```text
+query keywords 与 memory keywords 没有交集
+-> 不返回该 memory
+```
 
-可选：
+## 当前测试覆盖
 
-- `test_conflict_preference`
+- profile 隔离。
+- 同文本不同 profile 不合并。
+- 长期偏好检索。
+- 项目负反馈检索。
+- 重复反馈 merge。
+- limit 控制。
+- 空 query、无关 query、`limit <= 0`。
+- 未分类反馈只保存 raw feedback。
+- 简单冲突偏好 supersede。
+- 输入校验：非 mapping、缺失字段、非法 timestamp、非字符串字段、超长 message。
+- SQLite 持久化重开。
+- context manager 使用方式。
+- 写入失败事务回滚。
 
 ## 当前用到的信息
 
@@ -175,183 +205,71 @@ TYPE_WEIGHTS = {
 - 保持三类核心 memory：不在 MVP 中扩展过多类型，避免实现发散。
 - 把复杂能力放到 Future Work：embedding、LLM extractor、冲突处理、过期衰减都作为后续增强。
 
-## 评估问题与补强计划
+## 补强路线图
 
-### 字段抽取标准
+### 已补强能力
 
-当前字段语义：
+- 安全性：SQL 全部使用参数绑定；不使用 `eval`、`subprocess`、网络请求或真实 API key；`.gitignore` 忽略 `.env`、`.env.*`、本地 SQLite 文件、虚拟环境和缓存。
+- 可靠性：`add_feedback()` 使用事务封装 raw feedback 和 memory 写入；支持 SQLite 持久化重开；支持 context manager；memory 写入失败会回滚 raw feedback。
+- 鲁棒性：输入必须是 mapping；必填字段、字段类型、ISO timestamp、长度限制都有测试；未分类反馈只保存 raw feedback。
+- 检索质量：按 profile 隔离；只读取 active memory；空 query、无关键词 query、无关键词交集时返回空；返回 `score` 和 `matched_keywords`。
+- 冲突处理：长期偏好方向相反且关键词/实体有交集时，旧 memory 标记为 `superseded`。
+- 工程交付：README、项目结构文档、工作流文档、示例脚本和 19 个测试已覆盖核心行为。
 
-- `source_message`：原始证据，必须忠实保存用户原话，不做改写。
-- `content`：可注入 prompt 的整理后记忆。当前 MVP 中基本等于原文，后续可以做轻度归一化。
-- `entities`：业务对象或概念，例如 `海外项目`、`早期项目`、`商业化`。
-- `keywords`：检索触发词，例如 `少推`、`早期`、`海外`、`项目`。
+### P1 安全与可靠性补强
 
-后续缺口：
+- `profile_id` / `session_id` 字符集约束：只允许字母、数字、下划线、短横线和少量安全分隔符，避免未来接服务接口时出现路径、日志或查询污染。
+- `get_context()` timestamp fallback：即使数据库里已有脏 `updated_at`，检索也不要整体失败；脏时间可以给最低 recency score。
+- JSON decode fallback：如果历史库里的 `entities_json` 或 `keywords_json` 损坏，应返回空列表或跳过该 memory，而不是让整个查询崩溃。
+- `db_path` 使用边界说明：当前作为本地库参数可接受；未来如果暴露成服务接口，应禁止用户直接控制路径。
+- `.env.example`：如果未来接 LLM 或 embedding，只提交变量名示例，不提交真实 key。
 
-- `content` 还没有做稳定归一化，例如把“以后少推太早期的海外项目”整理为“少推荐太早期的海外项目”。
-- `entities` 和 `keywords` 依赖固定词表，同义词覆盖有限。
-- 混合反馈目前只能抽一类 memory，不能从一句话里拆多条 memory。
+### P2 抽取与检索质量补强
 
-### Mock LLM 与 Embedding
+- content 轻度归一化：把“以后少推太早期的海外项目”整理为“少推荐太早期的海外项目”，但保留 `source_message` 作为原文证据。
+- 同义词与领域词扩展：加入“出海”“种子轮”“pre-seed”“GTM 弱”“go-to-market 弱”“安全”“网络安全”等投资语境词。
+- 一句反馈拆多条 memory：例如“海外项目可以推进，但太早期先别看”应同时产出 action 和 preference。
+- 分类优先级调整：当一句话同时包含偏好和负反馈时，考虑返回多条 memory，而不是只按固定优先级选一类。
+- 业务场景检索模式：推荐项目时提高 `long_term_preference` 权重；评估公司时提高 `project_negative_feedback` 权重。
+- `min_score` 参数：当前使用关键词交集硬过滤；后续可以允许调用方设置更细粒度阈值。
+- memory type 扩展：增加 `project_history`、`market_signal`、`temporary_state`，但要配套 TTL 和测试。
 
-当前没有实现 mock LLM，也没有使用 embedding。
+### P2 记忆生命周期补强
 
-当前实现选择：
+- hard expiration：增加 `expired` status 或 `expires_at` 字段。
+- TTL 策略：`market_signal` 短 TTL，`project_action` 中等 TTL，`long_term_preference` 默认不硬过期，只做慢衰减。
+- 清理接口：增加 `expire_memories(now=...)` 或 `cleanup_expired()`，让过期逻辑可测试。
+- 降权可配置：把 recency decay 参数从硬编码改成配置。
 
-- 使用 rule-based extractor 作为 deterministic baseline。
-- 使用 keyword overlap 作为 lightweight retrieval baseline。
+### P2 冲突处理补强
 
-这样做的理由：
+- 多条件冲突：处理“少推海外早期项目，但多看海外 growth 项目”这类局部覆盖。
+- 局部 supersede：旧 memory 不是整条失效，而是按地区、阶段、行业拆分或部分覆盖。
+- 冲突解释字段：记录 superseded reason，例如 `conflict_with=mem_xxx`。
+- 冲突测试扩展：覆盖无交集不冲突、同方向不冲突、不同 profile 不冲突、局部交集冲突。
 
-- 不依赖真实 API key。
-- 不需要下载模型。
-- 评审可以直接运行。
-- 行为可解释、可测试。
+### P3 工程化补强
 
-后续缺口：
+- CLI demo：提供 `python -m memory_manager.demo` 或 `memory-manager-demo`，展示写入和查询。
+- 端到端示例测试：把 `examples/basic_usage.py` 纳入 pytest 或 smoke test。
+- lint/type check：增加 ruff/mypy 或 pyright，但不要让依赖复杂度压过笔试主体。
+- CI：增加 GitHub Actions 跑 pytest。
+- pyproject 完善：补充 package metadata、optional dev dependencies。
+- 评估集：维护一组 query-memory expected results，用于检索质量回归。
 
-- 如果需要演示 LLM 抽取接口，可以增加 `MockLLMExtractor`，但不要替代当前规则 baseline。
-- 如果 memory 数量增长或 query 表达更发散，可以在 retrieval 层增加 embedding score。
-- embedding 应作为关键词检索的补充，而不是第一版唯一检索依据。
+### P3 LLM / Embedding 可选补强
 
-### 安全性缺口
+- Mock LLM extractor：定义接口和 mock 实现，不调用真实 OpenAI API，不需要 key。
+- 真实 LLM 接入方式：只从 `OPENAI_API_KEY` 环境变量读取；测试必须 mock；README 明确不要提交真实 key。
+- Embedding 接口预留：可在 memory 表增加 embedding 字段或单独表，但第一版不引入真实模型。
+- Hybrid retrieval：关键词过滤作为第一层，embedding similarity 作为补充分数。
 
-当前安全性较好：
+### 不建议现在做
 
-- SQL 使用参数绑定，没有明显 SQL injection 风险。
-- 没有 `eval`、`subprocess`、网络调用或真实 API key。
-- SQLite 是本地依赖，外部攻击面小。
-
-仍需补强：
-
-- 更细的 `profile_id` / `session_id` 字符集约束，例如只允许字母、数字、下划线和短横线。
-- 可配置的 message 长度上限。
-- 如果未来把 `db_path` 暴露给外部用户，需要限制路径或由服务端配置。
-
-### 可靠性缺口
-
-当前可靠性对 MVP 足够，但还不是长期运行级别。
-
-已实现：
-
-- SQLite 本地持久化。
-- 原始反馈和结构化 memory 分表保存。
-- 重复 memory merge。
-- profile 隔离。
-
-仍需补强：
-
-- `get_context()` 遇到非法 timestamp 会抛异常。
-- 缺少 context manager 支持，调用方需要手动 `close()`。
-- 缺少数据库 JSON 字段损坏时的容错策略。
-
-### 鲁棒性缺口
-
-当前规则抽取稳定，但语义覆盖有限。
-
-已实现：
-
-- 三类核心 memory 的关键词分类。
-- 固定词表关键词和实体抽取。
-- normalized content 去重。
-- keyword Jaccard overlap 去重。
-
-仍需补强：
-
-- 双重否定会误判，例如“不要不推荐”。
-- 混合反馈会丢信息，例如“海外项目可以推进，但太早期先别看”。
-- 同义词覆盖不足，例如“出海”“种子轮”“GTM 弱”“go-to-market 弱”。
-- 分类优先级固定，偏好词优先于负反馈词，可能覆盖更重要的负反馈。
-
-### 检索质量缺口
-
-当前检索逻辑：
-
-```text
-score =
-  keyword_overlap * 2.0
-  + type_weight
-  + importance
-  + recency_score
-  + hit_count_bonus
-```
-
-已实现：
-
-- profile-scoped candidate selection。
-- active-only memory retrieval。
-- 无 query keyword 或无关键词交集时不返回 memory。
-- 返回 `matched_keywords` 解释命中原因。
-- score 可解释。
-- limit 控制 prompt 长度。
-
-仍需补强：
-
-- 还没有基于业务场景配置不同类型权重。
-- 还没有 `min_score` 参数；当前采用关键词交集作为硬过滤。
-- 排序没有业务场景开关，例如推荐项目时优先偏好，评估公司时优先负反馈。
-
-### 记忆过期或降权
-
-当前已实现：
-
-- 基于 `updated_at` 的 `recency_score` 软降权。
-- 越新的 memory 分数越高，旧 memory 时间分数逐渐降低。
-
-当前未实现：
-
-- hard expiration。
-- TTL。
-- `expired` status。
-- 自动清理。
-- 不同 memory type 的不同过期策略。
-
-建议下一版：
-
-- 增加 `expires_at` 或 `ttl_days`。
-- 对 `market_signal` 使用较短 TTL。
-- 对 `long_term_preference` 不硬过期，只做慢速降权。
-- 对 `project_action` 根据项目周期设置中等 TTL。
-
-### 冲突反馈处理
-
-当前已预留：
-
-- `status` 字段。
-- `active` 和 `superseded` 常量。
-- `get_context()` 默认只读取 active memory。
-- 简单冲突规则：同为 `long_term_preference`、关键词或实体有交集、偏好方向相反时，旧 memory 标记为 `superseded`。
-
-当前未实现：
-
-- 多条件冲突，例如“少推海外早期项目，但多看海外 growth 项目”。
-- 局部覆盖，例如只覆盖某个行业、地区或阶段。
-- LLM/embedding 辅助的语义冲突判断。
-
-当前简单规则：
-
-```text
-当新旧 memory 都是 long_term_preference
-并且关键词或实体高度重合
-并且方向词相反：
-  少推 / 不要 / 降低关注
-  vs
-  多推 / 更关注 / 可以多看
-则把旧 memory 标记为 superseded。
-```
-
-### 测试缺口
-
-当前已有：
-
-- `test_profile_isolation`
-- `test_long_term_preference_retrieval`
-- `test_project_negative_feedback_retrieval`
-- `test_duplicate_feedback_merge`
-- `test_limit_context`
-
-建议补充：
-- 可选：端到端示例脚本测试。
+- 不建议引入 LangChain、LlamaIndex、Mem0、Letta 作为核心依赖；可以在 README 解释借鉴思想。
+- 不建议让测试依赖真实 OpenAI API、真实网络或真实 key。
+- 不建议过早引入向量数据库；当前数据量和题目目标不需要。
+- 不建议做复杂中文 NLP 依赖；固定词表加测试更稳。
 
 ## 工作原则
 
