@@ -78,10 +78,12 @@
 - 扩展测试到 28 个，使用 `.venv/bin/python -m pytest` 运行结果为 `28 passed in 0.07s`。
 - 完成 P2 端到端示例脚本测试：`examples/basic_usage.py` 被纳入 pytest smoke test。
 - 扩展测试到 29 个，使用 `.venv/bin/python -m pytest` 运行结果为 `29 passed in 0.11s`。
+- 完成 P3 包级 CLI demo：支持 `.venv/bin/python -m memory_manager.demo`。
+- 补充 CLI demo smoke test。
+- 扩展测试到 30 个，使用 `.venv/bin/python -m pytest` 运行结果为 `30 passed in 0.16s`。
 
 ## 待完成
 
-- P3：增加可选 CLI demo。
 - P3：增加 mock LLM extractor 接口演示，不调用真实 API。
 - P3：增加 embedding retrieval 接口预留或 mock，不引入真实模型依赖。
 - P3：增加离线 evaluation set。

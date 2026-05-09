@@ -164,6 +164,7 @@ python3.12 -m venv .venv
 
 ```bash
 .venv/bin/python examples/basic_usage.py
+.venv/bin/python -m memory_manager.demo --query "海外项目 商业化"
 ```
 
 如果不需要虚拟环境，也可以直接运行：
