@@ -161,6 +161,9 @@ python3 -m pytest
 - 项目负反馈能被相关 query 取出。
 - 重复反馈不会无限生成重复 memory，而是更新 `hit_count`。
 - `get_context(limit=2)` 最多返回 2 条。
+- 非 mapping 输入、缺失字段、非字符串字段、非法时间和超长 message 会被拒绝。
+- SQLite 文件关闭后重新打开仍能读取 memory。
+- memory 写入失败时，raw feedback 会随同事务回滚。
 
 ## Strategy Notes
 

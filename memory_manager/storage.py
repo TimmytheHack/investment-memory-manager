@@ -1,7 +1,8 @@
 import json
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, Iterator, List, Optional, Union
 from uuid import uuid4
 
 from .models import MEMORY_STATUS_ACTIVE, Memory
@@ -12,10 +13,27 @@ class SQLiteStorage:
         self.db_path = str(db_path)
         self.conn = sqlite3.connect(self.db_path)
         self.conn.row_factory = sqlite3.Row
+        self._transaction_depth = 0
         self._init_schema()
 
     def close(self) -> None:
         self.conn.close()
+
+    @contextmanager
+    def transaction(self) -> Iterator[None]:
+        self._transaction_depth += 1
+        try:
+            if self._transaction_depth == 1:
+                with self.conn:
+                    yield
+            else:
+                yield
+        finally:
+            self._transaction_depth -= 1
+
+    def _commit_if_needed(self) -> None:
+        if self._transaction_depth == 0:
+            self.conn.commit()
 
     def _init_schema(self) -> None:
         self.conn.executescript(
@@ -72,7 +90,7 @@ class SQLiteStorage:
                 message["created_at"],
             ),
         )
-        self.conn.commit()
+        self._commit_if_needed()
         return feedback_id
 
     def insert_memory(self, memory_data: Dict[str, Any]) -> Memory:
@@ -102,7 +120,7 @@ class SQLiteStorage:
                 memory.status,
             ),
         )
-        self.conn.commit()
+        self._commit_if_needed()
         return memory
 
     def merge_memory(self, existing: Memory, incoming: Dict[str, Any]) -> Memory:
@@ -132,7 +150,7 @@ class SQLiteStorage:
                 existing.id,
             ),
         )
-        self.conn.commit()
+        self._commit_if_needed()
         return self.get_memory(existing.id)
 
     def get_memory(self, memory_id: str) -> Memory:

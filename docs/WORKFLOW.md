@@ -42,15 +42,17 @@
 - 使用 Python 3.12.6 创建 `.venv` 虚拟环境。
 - 在 `.venv` 中安装 `requirements.txt`。
 - 使用 `.venv/bin/python -m pytest` 重新运行测试，结果为 `5 passed in 0.08s`。
+- 完成 P1 输入校验：message 必须是 mapping、字段类型、必填字段、ISO timestamp、message/profile_id/session_id 长度限制。
+- 完成 P1 事务化写入：`save_feedback` 和 memory insert/merge 由 `MemoryManager.add_feedback()` 外层事务统一提交或回滚。
+- 完成 P1 持久化测试：SQLite 文件关闭后重新打开仍能读取 memory。
+- 完成 P1 事务回滚测试：memory 写入失败时 raw feedback 不会残留。
+- 扩展测试到 12 个，使用 `.venv/bin/python -m pytest` 运行结果为 `12 passed in 0.04s`。
 
 ## 待完成
 
-- P1：补充输入校验，包括字段类型、timestamp 格式、message/profile_id/session_id 长度。
-- P1：把 raw feedback 保存和 memory insert/merge 放进同一个事务，避免部分写入。
-- P1：补充持久化 SQLite 测试，确认关闭后重新打开仍能读取 memory。
 - P2：给 `get_context()` 增加 `min_score` 或无关键词匹配 fallback 策略，减少无关 memory 进入 prompt。
 - P2：补充未分类反馈测试，确认 raw feedback 保存但不生成 memory。
-- P2：补充非法时间、缺失字段、空 query、limit <= 0 等边界测试。
+- P2：补充空 query、limit <= 0 等边界测试。
 - P2：实现简单冲突处理，支持把旧偏好标记为 `superseded`。
 - P2：补充 conflict preference 测试。
 - P3：优化去重候选查询，先按 `profile_id + type` 在 SQL 层缩小候选。
@@ -216,9 +218,8 @@ TYPE_WEIGHTS = {
 
 仍需补强：
 
-- `message`、`profile_id`、`session_id` 缺少类型校验。
-- `message` 缺少长度限制，可能导致本地数据库膨胀。
-- `created_at` 缺少 ISO timestamp 校验。
+- 更细的 `profile_id` / `session_id` 字符集约束，例如只允许字母、数字、下划线和短横线。
+- 可配置的 message 长度上限。
 - 如果未来把 `db_path` 暴露给外部用户，需要限制路径或由服务端配置。
 
 ### 可靠性缺口
@@ -234,7 +235,6 @@ TYPE_WEIGHTS = {
 
 仍需补强：
 
-- `save_feedback()` 和 memory insert/merge 没有放在同一个事务里，失败时可能产生半写入。
 - `get_context()` 遇到非法 timestamp 会抛异常。
 - 缺少 context manager 支持，调用方需要手动 `close()`。
 - 缺少数据库 JSON 字段损坏时的容错策略。
@@ -345,12 +345,9 @@ score =
 
 建议补充：
 
-- `test_missing_required_fields`
-- `test_invalid_created_at`
-- `test_unknown_feedback_saved_without_memory`
-- `test_sqlite_persistence_after_reopen`
-- `test_unrelated_query_returns_empty_or_below_threshold`
 - `test_empty_query_behavior`
+- `test_unknown_feedback_saved_without_memory`
+- `test_unrelated_query_returns_empty_or_below_threshold`
 - `test_conflict_preference_supersedes_old_memory`
 - `test_same_text_different_profiles_not_merged`
 

@@ -1,3 +1,5 @@
+import pytest
+
 from memory_manager import (
     MEMORY_LONG_TERM_PREFERENCE,
     MEMORY_PROJECT_NEGATIVE_FEEDBACK,
@@ -73,3 +75,72 @@ def test_limit_context():
     context = manager.get_context("ai_security", "项目 公司 海外 商业化", limit=2)
 
     assert len(context) == 2
+
+
+def test_missing_required_fields():
+    manager = MemoryManager()
+
+    with pytest.raises(ValueError, match="missing required message fields"):
+        manager.add_feedback({"profile_id": "ai_security", "created_at": "2026-05-09T10:00:00Z"})
+
+
+def test_message_must_be_mapping():
+    manager = MemoryManager()
+
+    with pytest.raises(ValueError, match="message must be a mapping"):
+        manager.add_feedback(["not", "a", "mapping"])
+
+
+def test_invalid_created_at():
+    manager = MemoryManager()
+    message = make_message("ai_security", "以后少推太早期的海外项目", "not-a-date")
+
+    with pytest.raises(ValueError, match="ISO 8601"):
+        manager.add_feedback(message)
+
+
+def test_non_string_field_rejected():
+    manager = MemoryManager()
+    message = make_message("ai_security", "以后少推太早期的海外项目")
+    message["profile_id"] = 123
+
+    with pytest.raises(ValueError, match="profile_id must be a string"):
+        manager.add_feedback(message)
+
+
+def test_message_length_limit():
+    manager = MemoryManager()
+    message = make_message("ai_security", "可以推进" * 1001)
+
+    with pytest.raises(ValueError, match="message exceeds max length"):
+        manager.add_feedback(message)
+
+
+def test_sqlite_persistence_after_reopen(tmp_path):
+    db_path = tmp_path / "memory.db"
+
+    manager = MemoryManager(db_path)
+    manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))
+    manager.close()
+
+    reopened = MemoryManager(db_path)
+    context = reopened.get_context("ai_security", "海外早期项目")
+
+    assert len(context) == 1
+    assert context[0]["profile_id"] == "ai_security"
+    assert "海外项目" in context[0]["content"]
+
+
+def test_add_feedback_rolls_back_when_memory_write_fails(monkeypatch):
+    manager = MemoryManager()
+
+    def fail_insert(memory_data):
+        raise RuntimeError("simulated memory write failure")
+
+    monkeypatch.setattr(manager.storage, "insert_memory", fail_insert)
+
+    with pytest.raises(RuntimeError, match="simulated memory write failure"):
+        manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))
+
+    assert manager.storage.count_feedback() == 0
+    assert manager.get_context("ai_security", "海外早期项目") == []
