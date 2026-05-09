@@ -33,6 +33,7 @@ investment-memory-manager/
 │   └── basic_usage.py
 ├── docs/
 │   ├── PROJECT_STRUCTURE.md
+│   ├── REQUIREMENTS_TEST_MATRIX.md
 │   └── WORKFLOW.md
 ├── Problem.md
 ├── README.md
@@ -86,6 +87,7 @@ investment-memory-manager/
 │       └── test.yml
 ├── docs/
 │   ├── PROJECT_STRUCTURE.md
+│   ├── REQUIREMENTS_TEST_MATRIX.md
 │   └── WORKFLOW.md
 ├── .env.example
 ├── .gitignore
@@ -123,6 +125,7 @@ investment-memory-manager/
 - `examples/basic_usage.py`：演示写入反馈、冲突处理和读取上下文。
 - `.github/workflows/test.yml`：GitHub Actions，运行 compileall 和 pytest。
 - `.env.example`：环境变量示例，不包含真实 key。
+- `docs/REQUIREMENTS_TEST_MATRIX.md`：将 `Problem.md` 的要求映射到现有测试、对话场景 ID 和后续测试工作。
 - `README.md`：项目目标、设计选择、运行方式、测试方式、未来工作。
 - `requirements.txt`：最小依赖，优先只放测试依赖，例如 `pytest`。
 - `pyproject.toml`：项目元信息和 pytest 配置。
