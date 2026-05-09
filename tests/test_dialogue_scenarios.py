@@ -129,3 +129,34 @@ def test_dialogue_validation_scenarios(case):
     with pytest.raises(ValueError, match=case["expected_error_match"]):
         manager.add_feedback(message)
     manager.close()
+
+
+@pytest.mark.parametrize(
+    "case",
+    load_dialogue_cases()["profile_isolation_behavior"],
+    ids=lambda case: case["id"],
+)
+def test_dialogue_profile_isolation_scenarios(case):
+    manager = MemoryManager()
+    for item in case["setup"]:
+        manager.add_feedback(
+            {
+                "profile_id": item["profile_id"],
+                "session_id": item["session_id"],
+                "message": item["message"],
+                "created_at": item["created_at"],
+            }
+        )
+
+    for query_case in case["query_cases"]:
+        context = manager.get_context(query_case["profile_id"], query_case["query"])
+        if "expected_result_count" in query_case:
+            assert len(context) == query_case["expected_result_count"]
+            continue
+
+        assert context
+        assert context[0]["profile_id"] == query_case["expected_top_profile_id"]
+        assert context[0]["type"] == query_case["expected_top_type"]
+        assert query_case["expected_content_contains"] in context[0]["content"]
+
+    manager.close()

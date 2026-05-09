@@ -564,6 +564,47 @@
       "expected_top_type": "long_term_preference"
     }
   ],
+  "profile_isolation_behavior": [
+    {
+      "id": "SCN-005+018",
+      "title": "Overlapping keywords stay isolated by profile",
+      "setup": [
+        {
+          "profile_id": "ai_security",
+          "session_id": "discord_ai_security_daily",
+          "message": "以后少推太早期的海外项目",
+          "created_at": "2026-05-09T10:00:00Z"
+        },
+        {
+          "profile_id": "consumer",
+          "session_id": "discord_consumer",
+          "message": "海外早期 consumer social 可以多看，尤其有创作者供给的",
+          "created_at": "2026-05-09T10:01:00Z"
+        }
+      ],
+      "query_cases": [
+        {
+          "profile_id": "ai_security",
+          "query": "海外早期 consumer social 项目",
+          "expected_top_profile_id": "ai_security",
+          "expected_top_type": "long_term_preference",
+          "expected_content_contains": "少推荐太早期的海外项目"
+        },
+        {
+          "profile_id": "consumer",
+          "query": "海外早期 consumer social 项目",
+          "expected_top_profile_id": "consumer",
+          "expected_top_type": "long_term_preference",
+          "expected_content_contains": "可以多看"
+        },
+        {
+          "profile_id": "robotics",
+          "query": "海外早期 consumer social 项目",
+          "expected_result_count": 0
+        }
+      ]
+    }
+  ],
   "aspirational_quality": [
     {
       "id": "SCN-001",
