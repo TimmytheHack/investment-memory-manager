@@ -1,8 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "investment-memory-manager"
 version = "0.1.0"
 description = "A lightweight memory manager for an investment manager bot."
+readme = "README.md"
 requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["memory_manager*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

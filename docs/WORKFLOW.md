@@ -89,6 +89,8 @@
 - 扩展测试到 38 个，使用 `.venv/bin/python -m pytest` 运行结果为 `38 passed in 0.18s`。
 - 完成 P3 轻量 CI：GitHub Actions 使用 Python 3.12，运行 compileall 和 pytest。
 - 本地验证 CI 等价命令：`.venv/bin/python -m compileall memory_manager tests examples` 和 `.venv/bin/python -m pytest` 均通过。
+- 完善 `pyproject.toml`：增加 build-system、README 元信息、空 runtime dependencies、`dev` optional dependency 和 setuptools package discovery。
+- 再次验证 `.venv/bin/python -m compileall memory_manager tests examples` 和 `.venv/bin/python -m pytest`，结果为 `38 passed in 0.20s`。
 
 ## 待完成
 
@@ -266,7 +268,7 @@ query keywords 与 memory keywords 没有交集
 - 端到端示例测试：把 `examples/basic_usage.py` 纳入 pytest 或 smoke test。
 - lint/type check：增加 ruff/mypy 或 pyright，但不要让依赖复杂度压过笔试主体。
 - CI：增加 GitHub Actions 跑 pytest。
-- pyproject 完善：补充 package metadata、optional dev dependencies。
+- pyproject 完善：已补充 package metadata、optional dev dependencies 和 setuptools package discovery。
 - 评估集：已维护一组 query-memory expected results，用于检索质量回归；后续可以继续扩充样本。
 
 ### P3 LLM / Embedding 可选补强
