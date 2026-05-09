@@ -61,11 +61,13 @@
 - 新增 `examples/basic_usage.py`，用于演示写入反馈、简单冲突处理和读取 context。
 - 使用 `.venv/bin/python examples/basic_usage.py` 验证示例脚本可运行。
 - 补强 `.gitignore`：忽略 `.env` 和 `.env.*`，保留 `.env.example` 可提交，降低 API key 误提交风险。
+- 新增 `.env.example`，只保留 `OPENAI_API_KEY` 变量名示例，不包含真实 key。
+- 完成 P1 标识符字符集约束：`profile_id` / `session_id` 只允许字母、数字、下划线和短横线。
+- 完成 P1 异常数据容错：非法历史 timestamp 使用最低 recency score；损坏 JSON list 字段回退为空列表。
+- 扩展测试到 23 个，使用 `.venv/bin/python -m pytest` 运行结果为 `23 passed in 0.05s`。
 
 ## 待完成
 
-- P1：增强 `profile_id` / `session_id` 字符集约束。
-- P1：增强异常数据容错，包括 retrieval timestamp fallback 和 JSON decode fallback。
 - P2：实现 content 轻度归一化。
 - P2：扩展同义词与领域词表。
 - P2：支持一句反馈抽取多条 memory。
@@ -210,19 +212,16 @@ query keywords 与 memory keywords 没有交集
 ### 已补强能力
 
 - 安全性：SQL 全部使用参数绑定；不使用 `eval`、`subprocess`、网络请求或真实 API key；`.gitignore` 忽略 `.env`、`.env.*`、本地 SQLite 文件、虚拟环境和缓存。
-- 可靠性：`add_feedback()` 使用事务封装 raw feedback 和 memory 写入；支持 SQLite 持久化重开；支持 context manager；memory 写入失败会回滚 raw feedback。
-- 鲁棒性：输入必须是 mapping；必填字段、字段类型、ISO timestamp、长度限制都有测试；未分类反馈只保存 raw feedback。
+- 可靠性：`add_feedback()` 使用事务封装 raw feedback 和 memory 写入；支持 SQLite 持久化重开；支持 context manager；memory 写入失败会回滚 raw feedback；非法历史 timestamp 不会拖垮检索。
+- 鲁棒性：输入必须是 mapping；必填字段、字段类型、ISO timestamp、长度限制、标识符字符集都有测试；损坏 JSON list 字段会回退为空列表；未分类反馈只保存 raw feedback。
 - 检索质量：按 profile 隔离；只读取 active memory；空 query、无关键词 query、无关键词交集时返回空；返回 `score` 和 `matched_keywords`。
 - 冲突处理：长期偏好方向相反且关键词/实体有交集时，旧 memory 标记为 `superseded`。
 - 工程交付：README、项目结构文档、工作流文档、示例脚本和 19 个测试已覆盖核心行为。
 
 ### P1 安全与可靠性补强
 
-- `profile_id` / `session_id` 字符集约束：只允许字母、数字、下划线、短横线和少量安全分隔符，避免未来接服务接口时出现路径、日志或查询污染。
-- `get_context()` timestamp fallback：即使数据库里已有脏 `updated_at`，检索也不要整体失败；脏时间可以给最低 recency score。
-- JSON decode fallback：如果历史库里的 `entities_json` 或 `keywords_json` 损坏，应返回空列表或跳过该 memory，而不是让整个查询崩溃。
 - `db_path` 使用边界说明：当前作为本地库参数可接受；未来如果暴露成服务接口，应禁止用户直接控制路径。
-- `.env.example`：如果未来接 LLM 或 embedding，只提交变量名示例，不提交真实 key。
+- 可配置输入限制：当前 message/profile/session 长度是常量，后续可通过构造参数配置。
 
 ### P2 抽取与检索质量补强
 

@@ -181,9 +181,17 @@ python3 -m pytest
 - 未分类反馈会保存 raw feedback，但不会生成 memory。
 - 方向相反的长期偏好会把旧 memory 标记为 `superseded`。
 - 非 mapping 输入、缺失字段、非字符串字段、非法时间和超长 message 会被拒绝。
+- `profile_id` 和 `session_id` 只允许字母、数字、下划线和短横线。
 - SQLite 文件关闭后重新打开仍能读取 memory。
 - `MemoryManager` 支持 context manager 使用方式。
 - memory 写入失败时，raw feedback 会随同事务回滚。
+- 损坏的 JSON memory 字段和非法历史 timestamp 不会拖垮检索。
+
+## API Keys
+
+当前 MVP 不调用 OpenAI API，不需要真实 key。
+
+如果未来增加 LLM extractor 或 embedding，请只通过本地 `.env` 或 shell 环境变量提供 key，并保持 `.env` 不提交。仓库只保留 [.env.example](/Users/tz/Desktop/Projects/investment-memory-manager/.env.example) 作为变量名示例。
 
 ## Strategy Notes
 

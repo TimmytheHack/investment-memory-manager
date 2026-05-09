@@ -12,7 +12,10 @@ def parse_timestamp(value: str) -> datetime:
 
 
 def recency_score(updated_at: str, now: datetime) -> float:
-    updated = parse_timestamp(updated_at)
+    try:
+        updated = parse_timestamp(updated_at)
+    except ValueError:
+        return 0.0
     if updated.tzinfo is None:
         updated = updated.replace(tzinfo=timezone.utc)
     age_days = max((now - updated).total_seconds() / 86400, 0)

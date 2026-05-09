@@ -204,8 +204,8 @@ class SQLiteStorage:
             type=row["type"],
             content=row["content"],
             source_message=row["source_message"],
-            entities=json.loads(row["entities_json"]),
-            keywords=json.loads(row["keywords_json"]),
+            entities=self._decode_json_list(row["entities_json"]),
+            keywords=self._decode_json_list(row["keywords_json"]),
             normalized_content=row["normalized_content"],
             created_at=row["created_at"],
             updated_at=row["updated_at"],
@@ -213,3 +213,12 @@ class SQLiteStorage:
             hit_count=int(row["hit_count"]),
             status=row["status"],
         )
+
+    def _decode_json_list(self, value: str) -> List[str]:
+        try:
+            decoded = json.loads(value)
+        except json.JSONDecodeError:
+            return []
+        if not isinstance(decoded, list):
+            return []
+        return [str(item) for item in decoded]

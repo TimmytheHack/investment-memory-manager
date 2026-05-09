@@ -1,6 +1,7 @@
 from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
+import re
 from typing import Dict, List, Optional, Union
 
 from .extractor import extract_memory, preference_direction, token_overlap
@@ -12,6 +13,7 @@ from .storage import SQLiteStorage
 MAX_PROFILE_ID_LENGTH = 128
 MAX_SESSION_ID_LENGTH = 128
 MAX_MESSAGE_LENGTH = 4000
+IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
 class MemoryManager:
@@ -131,11 +133,13 @@ class MemoryManager:
             raise ValueError(f"missing required message fields: {joined}")
 
         self._validate_text_field(message, "profile_id", MAX_PROFILE_ID_LENGTH)
+        self._validate_identifier(str(message["profile_id"]), "profile_id")
         self._validate_text_field(message, "message", MAX_MESSAGE_LENGTH)
         self._validate_text_field(message, "created_at", 64)
 
         if "session_id" in message and message["session_id"] is not None:
             self._validate_text_field(message, "session_id", MAX_SESSION_ID_LENGTH)
+            self._validate_identifier(str(message["session_id"]), "session_id")
 
         self._validate_timestamp(str(message["created_at"]))
 
@@ -152,6 +156,10 @@ class MemoryManager:
             raise ValueError(f"{field} must not be empty")
         if len(value) > max_length:
             raise ValueError(f"{field} exceeds max length {max_length}")
+
+    def _validate_identifier(self, value: str, field: str) -> None:
+        if not IDENTIFIER_PATTERN.fullmatch(value):
+            raise ValueError(f"{field} may only contain letters, numbers, underscores, and hyphens")
 
     def _validate_timestamp(self, value: str) -> None:
         normalized = value[:-1] + "+00:00" if value.endswith("Z") else value

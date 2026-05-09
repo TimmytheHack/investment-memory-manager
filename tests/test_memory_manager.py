@@ -163,6 +163,23 @@ def test_invalid_created_at():
         manager.add_feedback(message)
 
 
+def test_invalid_profile_id_characters_rejected():
+    manager = MemoryManager()
+    message = make_message("../ai_security", "以后少推太早期的海外项目")
+
+    with pytest.raises(ValueError, match="profile_id may only contain"):
+        manager.add_feedback(message)
+
+
+def test_invalid_session_id_characters_rejected():
+    manager = MemoryManager()
+    message = make_message("ai_security", "以后少推太早期的海外项目")
+    message["session_id"] = "discord ai security"
+
+    with pytest.raises(ValueError, match="session_id may only contain"):
+        manager.add_feedback(message)
+
+
 def test_non_string_field_rejected():
     manager = MemoryManager()
     message = make_message("ai_security", "以后少推太早期的海外项目")
@@ -221,3 +238,35 @@ def test_add_feedback_rolls_back_when_memory_write_fails(monkeypatch):
 
     assert manager.storage.count_feedback() == 0
     assert manager.get_context("ai_security", "海外早期项目") == []
+
+
+def test_corrupt_json_memory_fields_fallback_to_empty_lists():
+    manager = MemoryManager()
+    memory = manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))[0]
+    manager.storage.conn.execute(
+        "UPDATE memories SET entities_json = ?, keywords_json = ? WHERE id = ?",
+        ("not-json", '{"not": "a-list"}', memory["id"]),
+    )
+    manager.storage.conn.commit()
+
+    rows = manager.storage.list_memories("ai_security")
+
+    assert rows[0].entities == []
+    assert rows[0].keywords == []
+    assert manager.get_context("ai_security", "海外早期项目") == []
+
+
+def test_invalid_memory_timestamp_uses_zero_recency_score():
+    manager = MemoryManager()
+    memory = manager.add_feedback(make_message("ai_security", "以后少推太早期的海外项目"))[0]
+    manager.storage.conn.execute(
+        "UPDATE memories SET updated_at = ? WHERE id = ?",
+        ("not-a-date", memory["id"]),
+    )
+    manager.storage.conn.commit()
+
+    context = manager.get_context("ai_security", "海外早期项目")
+
+    assert len(context) == 1
+    assert context[0]["id"] == memory["id"]
+    assert context[0]["score"] > 0
