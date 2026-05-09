@@ -1,0 +1,1021 @@
+{
+  "source": "tests/fixtures/dialogue_scenarios.md",
+  "schema_version": 1,
+  "notes": [
+    "current_behavior cases are intended to match the existing rule-based MemoryManager behavior.",
+    "aspirational_quality cases describe desired product behavior that may require extractor, vocabulary, retrieval, or memory-type improvements before they pass."
+  ],
+  "current_behavior": [
+    {
+      "id": "SCN-002",
+      "title": "Project action with hesitation",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "AegisFlow 可以推进"
+      ],
+      "query_cases": [
+        {
+          "query": "AegisFlow 推进",
+          "mode": "default",
+          "expected_top_type": "project_action",
+          "expected_content_contains": "AegisFlow 可以推进"
+        }
+      ],
+      "test_focus": [
+        "project_action",
+        "english_project_name",
+        "retrieval_by_project_token"
+      ]
+    },
+    {
+      "id": "SCN-003",
+      "title": "Negative feedback in casual tone",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "CloudFence 之前看过，GTM 弱"
+      ],
+      "query_cases": [
+        {
+          "query": "CloudFence 商业化",
+          "mode": "default",
+          "expected_top_type": "project_negative_feedback",
+          "expected_content_contains": "商业化太弱"
+        }
+      ],
+      "test_focus": [
+        "project_negative_feedback",
+        "gtm_alias",
+        "content_normalization"
+      ]
+    },
+    {
+      "id": "SCN-005",
+      "title": "Same words different profile",
+      "profile_id": "robotics",
+      "session_id": "discord_robotics",
+      "feedback": [
+        "以后少推太早期的海外项目，robotics 这边硬件验证周期太长"
+      ],
+      "query_cases": [
+        {
+          "query": "robotics 海外早期项目",
+          "mode": "default",
+          "expected_top_type": "long_term_preference",
+          "expected_content_contains": "少推荐太早期的海外项目"
+        }
+      ],
+      "test_focus": [
+        "profile_isolation",
+        "long_term_preference",
+        "duplicate_text_across_profiles"
+      ]
+    },
+    {
+      "id": "SCN-007",
+      "title": "No memory chatter",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_random",
+      "feedback": [
+        "收到，晚点再看"
+      ],
+      "expected_changed_memory_count": 0,
+      "query_cases": [
+        {
+          "query": "海外项目",
+          "mode": "default",
+          "expected_result_count": 0
+        }
+      ],
+      "test_focus": [
+        "unknown_feedback",
+        "raw_feedback_without_memory",
+        "negative_case"
+      ]
+    },
+    {
+      "id": "SCN-010",
+      "title": "Chinese punctuation stress",
+      "profile_id": "ai_security",
+      "session_id": "wechat_ai_security",
+      "feedback": [
+        "CyberMint，可以推进！！但，海外太早期的，先别看"
+      ],
+      "expected_changed_memory_types": [
+        "project_action",
+        "long_term_preference"
+      ],
+      "query_cases": [
+        {
+          "query": "CyberMint 推进",
+          "mode": "default",
+          "expected_top_type": "project_action",
+          "expected_content_contains": "CyberMint，可以推进"
+        },
+        {
+          "query": "海外早期项目",
+          "mode": "default",
+          "expected_top_type": "long_term_preference",
+          "expected_content_contains": "先别看"
+        }
+      ],
+      "test_focus": [
+        "multi_segment_extraction",
+        "punctuation",
+        "mixed_action_and_preference"
+      ]
+    },
+    {
+      "id": "SCN-014",
+      "title": "Strong action",
+      "profile_id": "enterprise_ai",
+      "session_id": "discord_enterprise_ai",
+      "feedback": [
+        "DataRoom AI 值得跟，约 founder，下周进 IC prep"
+      ],
+      "query_cases": [
+        {
+          "query": "DataRoom AI 值得跟",
+          "mode": "default",
+          "expected_top_type": "project_action",
+          "expected_content_contains": "DataRoom AI 值得跟"
+        }
+      ],
+      "test_focus": [
+        "project_action",
+        "mixed_language",
+        "action_pattern"
+      ]
+    },
+    {
+      "id": "SCN-015",
+      "title": "Negative historical memory",
+      "profile_id": "enterprise_ai",
+      "session_id": "discord_enterprise_ai",
+      "feedback": [
+        "WorkGraph 之前看过，两次 demo 都没看到真实 workflow depth"
+      ],
+      "query_cases": [
+        {
+          "query": "WorkGraph 之前看过",
+          "mode": "default",
+          "expected_top_type": "project_negative_feedback",
+          "expected_content_contains": "WorkGraph 之前看过"
+        }
+      ],
+      "test_focus": [
+        "project_negative_feedback",
+        "history_phrase",
+        "english_project_name"
+      ]
+    },
+    {
+      "id": "SCN-016",
+      "title": "Contradiction across time",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_strategy",
+      "feedback_messages": [
+        {
+          "message": "以后少推国内安全项目，太卷",
+          "created_at": "2026-05-01T10:00:00Z"
+        },
+        {
+          "message": "国内安全项目最近可以多看，政企预算有变化",
+          "created_at": "2026-05-20T10:00:00Z"
+        }
+      ],
+      "expected_status_counts": {
+        "active": 1,
+        "superseded": 1
+      },
+      "query_cases": [
+        {
+          "query": "国内 security 项目",
+          "mode": "default",
+          "expected_top_type": "long_term_preference",
+          "expected_content_contains": "多关注"
+        }
+      ],
+      "test_focus": [
+        "conflict_resolution",
+        "superseded_status",
+        "recency"
+      ]
+    },
+    {
+      "id": "SCN-017",
+      "title": "No conflict because different segment",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_strategy",
+      "feedback_messages": [
+        {
+          "message": "以后少推海外早期项目",
+          "created_at": "2026-05-01T10:00:00Z"
+        },
+        {
+          "message": "国内 growth 安全项目可以多看",
+          "created_at": "2026-05-20T10:00:00Z"
+        }
+      ],
+      "expected_status_counts": {
+        "active": 2,
+        "superseded": 0
+      },
+      "query_cases": [
+        {
+          "query": "海外早期 security",
+          "mode": "default",
+          "expected_top_type": "long_term_preference",
+          "expected_content_contains": "少推荐海外早期项目"
+        },
+        {
+          "query": "国内 growth security",
+          "mode": "default",
+          "expected_top_type": "long_term_preference",
+          "expected_content_contains": "多关注"
+        }
+      ],
+      "test_focus": [
+        "conflict_false_positive_prevention",
+        "multiple_active_preferences"
+      ]
+    },
+    {
+      "id": "SCN-020",
+      "title": "Founder quality negative",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "ShieldLab 技术不错，但 founder 对 buyer persona 讲不清楚，先不推荐"
+      ],
+      "query_cases": [
+        {
+          "query": "ShieldLab 不推荐",
+          "mode": "default",
+          "expected_top_type": "project_negative_feedback",
+          "expected_content_contains": "不推荐"
+        }
+      ],
+      "test_focus": [
+        "project_negative_feedback",
+        "negative_pattern",
+        "reason_terms"
+      ]
+    },
+    {
+      "id": "SCN-025",
+      "title": "English-only action",
+      "profile_id": "ai_infra",
+      "session_id": "discord_ai_infra",
+      "feedback": [
+        "VectorCache is worth a follow. Founder knows infra buyers, keep it warm."
+      ],
+      "query_cases": [
+        {
+          "query": "VectorCache follow",
+          "mode": "default",
+          "expected_top_type": "project_action",
+          "expected_content_contains": "VectorCache"
+        }
+      ],
+      "test_focus": [
+        "english_only",
+        "project_action",
+        "follow_pattern"
+      ]
+    },
+    {
+      "id": "SCN-031",
+      "title": "Ranking preference vs negative in recommendation",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "以后少推太早期海外项目",
+        "OceanSOC 之前看过，商业化太弱"
+      ],
+      "query_cases": [
+        {
+          "query": "推荐海外早期项目 OceanSOC 商业化",
+          "mode": "recommendation",
+          "expected_top_type": "long_term_preference",
+          "expected_content_contains": "少推荐太早期海外项目"
+        }
+      ],
+      "test_focus": [
+        "mode_specific_ranking",
+        "recommendation_mode",
+        "type_boost"
+      ]
+    },
+    {
+      "id": "SCN-032",
+      "title": "Ranking negative in evaluation",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "以后少推海外项目",
+        "OceanSOC 之前看过，商业化太弱"
+      ],
+      "query_cases": [
+        {
+          "query": "评估 OceanSOC 海外项目 商业化",
+          "mode": "evaluation",
+          "expected_top_type": "project_negative_feedback",
+          "expected_content_contains": "商业化太弱"
+        }
+      ],
+      "test_focus": [
+        "mode_specific_ranking",
+        "evaluation_mode",
+        "type_boost"
+      ]
+    },
+    {
+      "id": "SCN-033",
+      "title": "No keyword query",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "以后少推太早期的海外项目"
+      ],
+      "query_cases": [
+        {
+          "query": "这个呢",
+          "mode": "default",
+          "expected_result_count": 0
+        }
+      ],
+      "test_focus": [
+        "empty_query_keywords",
+        "retrieval_negative_case"
+      ]
+    },
+    {
+      "id": "SCN-040",
+      "title": "Expiration boundary",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback_messages": [
+        {
+          "message": "A项目可以推进",
+          "created_at": "2026-01-01T00:00:00Z"
+        }
+      ],
+      "expected_expires_at": "2026-04-01T00:00:00Z",
+      "expire_checks": [
+        {
+          "now": "2026-03-31T23:59:59Z",
+          "expected_expired_count": 0
+        },
+        {
+          "now": "2026-04-01T00:00:00Z",
+          "expected_expired_count": 1
+        }
+      ],
+      "test_focus": [
+        "project_action_ttl",
+        "expiration_boundary"
+      ]
+    },
+    {
+      "id": "SCN-041",
+      "title": "Active preference with old timestamp",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_archive",
+      "feedback_messages": [
+        {
+          "message": "以后少推太早期海外项目",
+          "created_at": "2025-01-01T00:00:00Z"
+        }
+      ],
+      "query_cases": [
+        {
+          "query": "海外早期项目",
+          "mode": "default",
+          "expected_top_type": "long_term_preference",
+          "expected_content_contains": "少推荐太早期海外项目"
+        }
+      ],
+      "test_focus": [
+        "long_term_preference_no_hard_expiry",
+        "old_timestamp"
+      ]
+    },
+    {
+      "id": "SCN-055",
+      "title": "Query should match alias",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "以后少推出海种子轮网络安全"
+      ],
+      "query_cases": [
+        {
+          "query": "海外 pre-seed security",
+          "mode": "default",
+          "expected_top_type": "long_term_preference",
+          "expected_content_contains": "少推荐出海种子轮网络安全"
+        }
+      ],
+      "test_focus": [
+        "keyword_alias",
+        "retrieval_recall",
+        "investment_terms"
+      ]
+    },
+    {
+      "id": "SCN-056",
+      "title": "Query should not match unrelated alias",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "以后少推海外早期 security"
+      ],
+      "query_cases": [
+        {
+          "query": "国内机器人商业化",
+          "mode": "default",
+          "expected_result_count": 0
+        }
+      ],
+      "test_focus": [
+        "retrieval_precision",
+        "unrelated_query"
+      ]
+    },
+    {
+      "id": "SCN-058",
+      "title": "Weird but valid identifier",
+      "profile_id": "ai-security_2026",
+      "session_id": "discord-ai_security-01",
+      "feedback": [
+        "以后少推太早期海外项目"
+      ],
+      "query_cases": [
+        {
+          "query": "海外早期项目",
+          "mode": "default",
+          "expected_top_type": "long_term_preference",
+          "expected_content_contains": "少推荐太早期海外项目"
+        }
+      ],
+      "test_focus": [
+        "identifier_validation",
+        "hyphen",
+        "underscore"
+      ]
+    },
+    {
+      "id": "SCN-059",
+      "title": "Empty-looking but nonempty message",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "。；，！！！"
+      ],
+      "expected_changed_memory_count": 0,
+      "query_cases": [
+        {
+          "query": "海外项目",
+          "mode": "default",
+          "expected_result_count": 0
+        }
+      ],
+      "test_focus": [
+        "punctuation_only",
+        "unknown_feedback",
+        "negative_case"
+      ]
+    },
+    {
+      "id": "SCN-060",
+      "title": "Reopened database retrieval",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "A项目可以推进",
+        "以后少推海外早期项目",
+        "CloudFence 之前看过，商业化太弱"
+      ],
+      "query_cases": [
+        {
+          "query": "A项目 推进",
+          "mode": "default",
+          "expected_top_type": "project_action",
+          "expected_content_contains": "A项目可以推进"
+        },
+        {
+          "query": "CloudFence 商业化",
+          "mode": "default",
+          "expected_top_type": "project_negative_feedback",
+          "expected_content_contains": "商业化太弱"
+        }
+      ],
+      "test_focus": [
+        "sqlite_persistence",
+        "end_to_end_workflow",
+        "multiple_memory_types"
+      ]
+    }
+  ],
+  "aspirational_quality": [
+    {
+      "id": "SCN-001",
+      "title": "Overseas seed fatigue",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "先别再推这么早的海外项目了，尤其 AI security，信息太薄",
+        "对，除非有很强的 enterprise traction"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "long_term_preference",
+          "content_contains": "少推荐太早期的海外 AI security 项目"
+        },
+        {
+          "type": "conditional_preference",
+          "content_contains": "除非有很强的 enterprise traction"
+        }
+      ],
+      "query_examples": [
+        "推荐 AI security 海外 pre-seed 项目",
+        "海外早期安全项目可以推吗"
+      ],
+      "missing_capabilities": [
+        "别再推 pattern",
+        "conditional exception extraction",
+        "enterprise traction vocabulary"
+      ]
+    },
+    {
+      "id": "SCN-008",
+      "title": "Multiple memories in one breath",
+      "profile_id": "fintech",
+      "session_id": "discord_fintech",
+      "feedback": [
+        "LedgerPilot 可以推进，不过别再推纯 crypto infra 了；另外上次那个 PayBridge 商业化太弱"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "project_action",
+          "content_contains": "LedgerPilot 可以推进"
+        },
+        {
+          "type": "long_term_preference",
+          "content_contains": "少推荐纯 crypto infra"
+        },
+        {
+          "type": "project_negative_feedback",
+          "content_contains": "PayBridge 商业化太弱"
+        }
+      ],
+      "query_examples": [
+        "LedgerPilot 跟进",
+        "crypto infra 可以推吗",
+        "PayBridge 商业化"
+      ],
+      "missing_capabilities": [
+        "别再推 pattern",
+        "另外 clause splitting",
+        "project-specific clause binding"
+      ]
+    },
+    {
+      "id": "SCN-009",
+      "title": "Sarcasm that should be negative",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "SentinelCat 又来了？真棒，又一个没有客户、只有漂亮 pitch 的项目",
+        "这个先别浪费时间"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "project_negative_feedback",
+          "content_contains": "SentinelCat 缺少客户验证，不推荐"
+        }
+      ],
+      "query_examples": [
+        "SentinelCat 客户验证"
+      ],
+      "missing_capabilities": [
+        "sarcasm handling",
+        "没有客户 negative signal",
+        "multi-message context"
+      ]
+    },
+    {
+      "id": "SCN-011",
+      "title": "Temporary state should not become long-term",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "这周先别推海外早期项目，我在路演没时间看",
+        "下周再恢复正常"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "temporary_state",
+          "content_contains": "本周暂停海外早期项目"
+        }
+      ],
+      "query_examples": [
+        "本周海外早期项目"
+      ],
+      "missing_capabilities": [
+        "temporary memory type",
+        "time-bounded TTL",
+        "avoid permanent preference"
+      ]
+    },
+    {
+      "id": "SCN-012",
+      "title": "Explicit long-term wording",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_strategy",
+      "feedback": [
+        "长期看，我们更关注有 compliance budget 的 AI security，不要只看 devtool angle"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "long_term_preference",
+          "content_contains": "多关注有 compliance budget 的 AI security"
+        },
+        {
+          "type": "long_term_preference",
+          "content_contains": "少推荐只偏 devtool angle 的项目"
+        }
+      ],
+      "query_examples": [
+        "AI security compliance budget",
+        "devtool angle 安全项目"
+      ],
+      "missing_capabilities": [
+        "长期看 pattern",
+        "positive and negative preference in same sentence",
+        "domain-specific vocabulary"
+      ]
+    },
+    {
+      "id": "SCN-013",
+      "title": "Soft negative without keyword",
+      "profile_id": "enterprise_ai",
+      "session_id": "discord_enterprise_ai",
+      "feedback": [
+        "CopilotOps 这个故事讲得太满，客户 ROI 没算清楚，我暂时没 conviction"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "project_negative_feedback",
+          "content_contains": "CopilotOps ROI 不清楚，conviction 低"
+        }
+      ],
+      "query_examples": [
+        "CopilotOps ROI"
+      ],
+      "missing_capabilities": [
+        "soft negative language",
+        "ROI vocabulary",
+        "conviction vocabulary"
+      ]
+    },
+    {
+      "id": "SCN-019",
+      "title": "Acronym and alias drift",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "AppSec 方向可以多看，但 CNAPP 这种泛平台不要太多"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "long_term_preference",
+          "content_contains": "多关注 AppSec"
+        },
+        {
+          "type": "long_term_preference",
+          "content_contains": "少推荐泛 CNAPP 平台"
+        }
+      ],
+      "query_examples": [
+        "AppSec 项目",
+        "CNAPP 平台"
+      ],
+      "missing_capabilities": [
+        "AppSec vocabulary",
+        "CNAPP vocabulary",
+        "two preferences in one sentence"
+      ]
+    },
+    {
+      "id": "SCN-021",
+      "title": "Market signal future type",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_market",
+      "feedback": [
+        "本周 security automation 融资明显变多",
+        "记一下，market signal 变强了，但不要因为热就降低标准"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "market_signal",
+          "content_contains": "security automation 融资活跃"
+        },
+        {
+          "type": "long_term_preference",
+          "content_contains": "不要因为市场热度降低标准"
+        }
+      ],
+      "query_examples": [
+        "security automation 融资"
+      ],
+      "missing_capabilities": [
+        "market_signal memory type",
+        "融资活跃 extraction",
+        "standard/quality preference"
+      ]
+    },
+    {
+      "id": "SCN-022",
+      "title": "Project history without judgment",
+      "profile_id": "health_ai",
+      "session_id": "discord_health_ai",
+      "feedback": [
+        "MedLens 我们 Q1 看过，材料在旧 Notion 里"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "project_history",
+          "content_contains": "MedLens Q1 看过"
+        }
+      ],
+      "query_examples": [
+        "MedLens 是否看过"
+      ],
+      "missing_capabilities": [
+        "project_history memory type",
+        "avoid treating all 看过 as negative"
+      ]
+    },
+    {
+      "id": "SCN-024",
+      "title": "Different session different context",
+      "profile_id": "ai_security",
+      "session_id": "slack_ai_security_ic",
+      "feedback": [
+        "Seed 海外安全不是完全不能看，但必须已有 3 个以上 design partners"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "conditional_preference",
+          "content_contains": "海外 seed security 需要 3 个以上 design partners"
+        }
+      ],
+      "query_examples": [
+        "海外 seed security design partners"
+      ],
+      "missing_capabilities": [
+        "conditional preference",
+        "design partner vocabulary",
+        "avoid simplistic contradiction"
+      ]
+    },
+    {
+      "id": "SCN-026",
+      "title": "English-only negative",
+      "profile_id": "ai_infra",
+      "session_id": "discord_ai_infra",
+      "feedback": [
+        "ModelMesh has weak GTM and no clear wedge. Pass for now."
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "project_negative_feedback",
+          "content_contains": "ModelMesh GTM 弱，切入点不清楚"
+        }
+      ],
+      "query_examples": [
+        "ModelMesh GTM"
+      ],
+      "missing_capabilities": [
+        "English weak/pass negative patterns",
+        "wedge vocabulary"
+      ]
+    },
+    {
+      "id": "SCN-027",
+      "title": "Typo and spacing noise",
+      "profile_id": "ai_security",
+      "session_id": "mobile_im_ai_security",
+      "feedback": [
+        "以 后 少 推  海外   pre seed 安全，太早了"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "long_term_preference",
+          "content_contains": "少推荐海外 pre-seed 安全项目"
+        }
+      ],
+      "query_examples": [
+        "海外 pre-seed security"
+      ],
+      "missing_capabilities": [
+        "whitespace normalization before classification",
+        "pre seed alias without hyphen"
+      ]
+    },
+    {
+      "id": "SCN-035",
+      "title": "Boundary very long but meaningful",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_longform",
+      "feedback": [
+        "长话短说，今天这批海外 AI security 项目里，有些方向可以继续观察，比如 identity runtime 和 agent security，但 pre-seed 且没有 design partner 的先别推；尤其那种只有 demo、没有真实部署、商业化路径还停留在 founder 口头假设的，不要进入 shortlist"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "long_term_preference",
+          "content_contains": "少推荐没有 design partner 的海外 pre-seed AI security"
+        },
+        {
+          "type": "long_term_preference",
+          "content_contains": "少推荐只有 demo 且商业化路径不清楚的项目"
+        }
+      ],
+      "query_examples": [
+        "海外 AI security pre-seed design partner",
+        "只有 demo 商业化路径"
+      ],
+      "missing_capabilities": [
+        "long message clause extraction",
+        "design partner vocabulary",
+        "shortlist negative pattern"
+      ]
+    },
+    {
+      "id": "SCN-045",
+      "title": "Human correction",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "不是不要所有海外早期，是不要没有客户验证的海外早期"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "long_term_preference",
+          "content_contains": "少推荐没有客户验证的海外早期项目"
+        }
+      ],
+      "query_examples": [
+        "海外早期 有客户验证"
+      ],
+      "missing_capabilities": [
+        "correction/refinement",
+        "客户验证 vocabulary",
+        "condition preservation"
+      ]
+    },
+    {
+      "id": "SCN-047",
+      "title": "Unclear pronoun negative",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "Analyst: 那 CloudFence 呢？",
+        "PM: 这个不行，之前看过"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "project_negative_feedback",
+          "content_contains": "CloudFence 不行，之前看过"
+        }
+      ],
+      "query_examples": [
+        "CloudFence 看过"
+      ],
+      "missing_capabilities": [
+        "multi-message context resolution",
+        "pronoun resolution",
+        "conversation-level extractor"
+      ]
+    },
+    {
+      "id": "SCN-048",
+      "title": "Batch recommendations",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_batch",
+      "feedback": [
+        "今天候选：AegisFlow、CloudFence、RedTeamHub、OceanSOC",
+        "AegisFlow 继续看，CloudFence 之前看过，RedTeamHub pricing 不行，OceanSOC 可以先放 shortlist"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "project_action",
+          "content_contains": "AegisFlow 继续看"
+        },
+        {
+          "type": "project_negative_feedback",
+          "content_contains": "CloudFence 之前看过"
+        },
+        {
+          "type": "project_negative_feedback",
+          "content_contains": "RedTeamHub pricing 不行"
+        },
+        {
+          "type": "project_action",
+          "content_contains": "OceanSOC 可以先放 shortlist"
+        }
+      ],
+      "query_examples": [
+        "CloudFence",
+        "OceanSOC shortlist"
+      ],
+      "missing_capabilities": [
+        "batch clause splitting",
+        "project-specific binding",
+        "pricing vocabulary",
+        "shortlist action pattern"
+      ]
+    },
+    {
+      "id": "SCN-049",
+      "title": "Regulatory preference",
+      "profile_id": "health_ai",
+      "session_id": "discord_health_ai",
+      "feedback": [
+        "医疗 AI 以后多看有 FDA path 的，纯 workflow automation 不够"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "long_term_preference",
+          "content_contains": "多关注有 FDA path 的医疗 AI"
+        },
+        {
+          "type": "long_term_preference",
+          "content_contains": "少推荐纯 workflow automation"
+        }
+      ],
+      "query_examples": [
+        "医疗 AI FDA path"
+      ],
+      "missing_capabilities": [
+        "vertical-specific vocabulary",
+        "FDA path vocabulary",
+        "not enough negative phrase"
+      ]
+    },
+    {
+      "id": "SCN-050",
+      "title": "Market cycle preference",
+      "profile_id": "fintech",
+      "session_id": "discord_fintech_strategy",
+      "feedback": [
+        "今年别推 B2C lending，监管和获客都不舒服；B2B risk infra 可以多看"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "long_term_preference",
+          "content_contains": "少推荐 B2C lending"
+        },
+        {
+          "type": "long_term_preference",
+          "content_contains": "多关注 B2B risk infra"
+        }
+      ],
+      "query_examples": [
+        "B2C lending",
+        "B2B risk infra"
+      ],
+      "missing_capabilities": [
+        "别推 pattern",
+        "time-bounded yearly preference",
+        "two opposed preferences"
+      ]
+    },
+    {
+      "id": "SCN-051",
+      "title": "Noise before signal",
+      "profile_id": "ai_security",
+      "session_id": "discord_ai_security_daily",
+      "feedback": [
+        "我刚下飞机，脑子有点乱，先记一句：以后别再发没有 buyer 的安全工具，真的看不动"
+      ],
+      "desired_memory_targets": [
+        {
+          "type": "long_term_preference",
+          "content_contains": "少推荐没有 buyer 的安全工具"
+        }
+      ],
+      "query_examples": [
+        "没有 buyer 安全工具"
+      ],
+      "missing_capabilities": [
+        "noisy prefix stripping",
+        "别再发 pattern",
+        "buyer vocabulary"
+      ]
+    }
+  ]
+}
